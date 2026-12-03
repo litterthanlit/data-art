@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Resonant Archive, an interactive Three.js data sculpture in which 5,200 public-domain musical works weave into harmonic filaments you can orbit and quietly hear."
+    />
+    <meta name="theme-color" content="#030307" />
+    <title>Resonant Archive</title>
+  </head>
+  <body>
+    <main id="stage" aria-label="Resonant Archive 3D artwork" aria-describedby="keys">
+      <div id="loader" class="loader is-indeterminate" role="status" aria-live="polite">
+        <span class="loader-label">Tuning the archive</span>
+        <span class="loader-track"><span id="loader-fill" class="loader-fill"></span></span>
+        <span id="loader-pct" class="loader-pct">0%</span>
+      </div>
+
+      <div id="islands" class="islands" aria-hidden="true"></div>
+
+      <header class="title">
+        <p class="crumbs"><span>data-art</span><span aria-hidden="true">/</span><span>resonant-archive</span></p>
+        <h1>Resonant Archive</h1>
+        <dl class="stats">
+          <div><dt>Works</dt><dd id="stat-works">—</dd></div>
+          <div><dt>Chords</dt><dd id="stat-chords">—</dd></div>
+          <div><dt>Span</dt><dd id="stat-span">—</dd></div>
+        </dl>
+        <p class="phase-pill" aria-live="polite">
+          <span class="pulse" aria-hidden="true"></span>
+          <span id="phase-name" class="phase-name">Loading</span>
+          <span id="phase" class="phase-desc"></span>
+        </p>
+        <p id="status" class="status" hidden></p>
+      </header>
+
+      <aside id="inspector" class="inspector" aria-live="polite" aria-label="Score details" hidden>
+        <figure class="plate">
+          <canvas id="plate-canvas" class="plate-canvas" aria-hidden="true"></canvas>
+          <figcaption id="plate-note" class="plate-note">16-bar harmonic reduction · S to listen</figcaption>
+        </figure>
+        <div class="caption">
+          <div class="caption-head">
+            <h2 id="work-title"></h2>
+            <span id="work-held" class="badge" hidden>Held</span>
+          </div>
+          <p id="work-composer" class="composer"></p>
+          <dl class="facts">
+            <div><dt>Date</dt><dd id="work-date"></dd></div>
+            <div><dt>Key</dt><dd id="work-key"></dd></div>
+            <div><dt>Voice</dt><dd id="work-texture"></dd></div>
+            <div><dt>World</dt><dd id="work-tradition"></dd></div>
+          </dl>
+          <a id="work-link" class="button-secondary" target="_blank" rel="noopener noreferrer">
+            Inspect score <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </aside>
+
+      <p class="hint" id="hint">Hover a thread to recall a score · click to hold · press S for sound</p>
+
+      <section class="dock" aria-label="Controls">
+        <span class="cycle" aria-hidden="true"><span id="cycle-fill" class="cycle-fill"></span></span>
+
+        <div class="dock-group">
+          <button id="pause" class="icon-button" type="button" aria-label="Pause" aria-pressed="false" aria-keyshortcuts="Space">
+            <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="2.5" height="10" rx="0.75" /><rect x="9.5" y="3" width="2.5" height="10" rx="0.75" /></svg>
+            <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.4v9.2a.6.6 0 0 0 .9.5l7.3-4.6a.6.6 0 0 0 0-1L5.9 2.9a.6.6 0 0 0-.9.5Z" /></svg>
+          </button>
+          <button id="reset" class="icon-button" type="button" aria-label="Reset view" aria-keyshortcuts="R">
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.75 8a5.25 5.25 0 1 0 1.6-3.77" /><path d="M2.5 2.75v2.5H5" /></svg>
+          </button>
+        </div>
+
+        <span class="divider" aria-hidden="true"></span>
+
+        <fieldset class="segmented">
+          <legend>Memory state</legend>
+          <span class="segmented-indicator" aria-hidden="true"></span>
+          <label><input type="radio" name="mode" value="auto" checked aria-keyshortcuts="1" /><span>Auto</span></label>
+          <label><input type="radio" name="mode" value="canon" aria-keyshortcuts="2" /><span>Canon</span></label>
+          <label><input type="radio" name="mode" value="harmonic" aria-keyshortcuts="3" /><span>Harmonic</span></label>
+          <label><input type="radio" name="mode" value="overtone" aria-keyshortcuts="4" /><span>Overtone</span></label>
+        </fieldset>
+
+        <span class="divider" aria-hidden="true"></span>
+
+        <label class="switch">
+          <input id="labels" type="checkbox" role="switch" checked aria-keyshortcuts="L" />
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          <span>Labels</span>
+        </label>
+
+        <label class="switch switch-sound">
+          <input id="sound" type="checkbox" role="switch" aria-keyshortcuts="S" />
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          <span>Sound</span>
+        </label>
+
+        <span class="divider" aria-hidden="true"></span>
+
+        <div class="era">
+          <label for="era" id="era-label" class="era-label">All eras</label>
+          <input id="era" type="range" min="0" max="100" value="50" />
+          <button id="era-all" type="button" class="chip">All</button>
+        </div>
+
+        <p class="kbd-hints" aria-hidden="true">
+          <span><kbd>␣</kbd> pause</span>
+          <span><kbd>1</kbd>–<kbd>4</kbd> state</span>
+          <span><kbd>S</kbd> sound</span>
+          <span><kbd>L</kbd> labels</span>
+          <span><kbd>Esc</kbd> release</span>
+        </p>
+      </section>
+
+      <p id="keys" class="sr-only">
+        Keyboard: Space pauses, R resets the view, 1 to 4 choose Auto, Canon, Harmonic or Overtone,
+        L toggles region labels, S toggles sound, arrow keys orbit, plus and minus zoom, Escape releases a held score.
+      </p>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

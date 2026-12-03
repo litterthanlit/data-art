@@ -1,0 +1,139 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { sampleWorks } from "./build-archive-data.mjs";
+import { parseKern, parseKernDuration, parseKernNote, SEGMENTS } from "./parse-kern.mjs";
+
+const SAMPLE_CHORALE = `
+!!!COM: Bach, Johann Sebastian
+!!!CDT: 1685/02/21/-1750/07/28/
+!!!OTL@@DE: Aus meines Herzens Grunde
+!!!OTL@EN: From the Depths of My Heart
+!!!SCT: BWV 269
+!!!AGN: chorale
+**kern\t**kern\t**kern\t**kern
+*G:\t*G:\t*G:\t*G:
+*M3/4\t*M3/4\t*M3/4\t*M3/4
+4GG\t4B\t4d\t4g
+=1\t=1\t=1\t=1
+4G\t4B\t4d\t2g
+4E\t8cL\t4e\t.
+.\t8BJ\t.\t.
+4F#\t4A\t4d\t4dd
+=2\t=2\t=2\t=2
+4G\t4G\t2d\t4.b
+4D\t4F#\t.\t.
+.\t.\t.\t8a
+4E\t4G\t4B\t4g
+=3\t=3\t=3\t=3
+4C\t4c\t4e\t4g
+4D\t4A\t4f#\t4a
+4GG\t4B\t4d\t4g
+=4\t=4\t=4\t=4
+2.GG\t2.B\t2.d\t2.g
+*-\t*-\t*-\t*-
+`;
+
+test("parses kern pitches and accidentals accurately", () => {
+  assert.equal(parseKernNote("4c").midi, 60);
+  assert.equal(parseKernNote("4cc").midi, 72);
+  assert.equal(parseKernNote("4C").midi, 48);
+  assert.equal(parseKernNote("4GG").midi, 43);
+  assert.equal(parseKernNote("4F#").midi, 54);
+  assert.equal(parseKernNote("8b-").midi, 70);
+  assert.equal(parseKernNote("4r"), null);
+  assert.equal(parseKernNote("16qcc"), null);
+});
+
+test("parses kern durations including dots and breve", () => {
+  assert.equal(parseKernDuration("4c"), 1);
+  assert.equal(parseKernDuration("2.g"), 3);
+  assert.equal(parseKernDuration("8cL"), 0.5);
+  assert.equal(parseKernDuration("0g"), 8);
+});
+
+test("extracts 16 segments, key, Spiral Array curve, colours and voicings from polyphonic kern", () => {
+  const work = parseKern(SAMPLE_CHORALE, { tradition: "Baroque", place: "Germany", defaultYear: 1730 });
+  assert.ok(work);
+  assert.equal(work.composer, "Johann Sebastian Bach");
+  assert.equal(work.title, "From the Depths of My Heart (BWV 269)");
+  assert.equal(work.key, "G major");
+  assert.equal(work.voices, 4);
+  assert.equal(work.curve.length, SEGMENTS * 3);
+  assert.equal(work.colors.length, SEGMENTS * 3);
+  assert.equal(work.voicings.length, SEGMENTS * 4);
+  assert.ok(work.voicings.some((midi) => midi === 67 || midi === 43));
+});
+
+test("parses unmeasured Gregorian chant and normalizes ALL-CAPS titles", () => {
+  const chant = [
+    "!!!OTL: DER BESTE FREUND IST IN DEM HIMMEL",
+    "**kern\t**silbe",
+    "*MX\t*",
+    "{F\tSan-",
+    "C\t-cti",
+    "D\tfi-",
+    "D\t-ca-",
+    "A}\t.",
+    "{A\t-vit",
+    "G\tDo-",
+    "F\t-mi-",
+    "D\t-nus",
+    "*-\t*-",
+  ].join("\n");
+  const work = parseKern(chant, { tradition: "Chant", place: "Western Europe", defaultYear: 1150 });
+  assert.ok(work);
+  assert.equal(work.title, "Der Beste Freund Ist In Dem Himmel");
+  assert.equal(work.voices, 1);
+  assert.equal(work.curve.length, SEGMENTS * 3);
+});
+
+function synthWork(id, tradition, complexity, year = 1800) {
+  return {
+    id,
+    tradition,
+    year,
+    complexity,
+    pcEntropy: complexity,
+    tensionArc: Array.from({ length: SEGMENTS }, (_, i) => (i % 2 ? complexity : 0.1)),
+    curve: new Array(SEGMENTS * 3).fill(0),
+    colors: new Array(SEGMENTS * 3).fill(180),
+    voicings: new Array(SEGMENTS * 4).fill(60),
+  };
+}
+
+function synthCorpus() {
+  const works = [];
+  for (let i = 0; i < 900; i += 1) works.push(synthWork(`folk-${i}`, "European Folk", i < 100 ? 0.9 : 0.15, 1850));
+  for (let i = 0; i < 100; i += 1) works.push(synthWork(`baroque-${i}`, "Baroque", 0.65, 1730));
+  return works;
+}
+
+test("sampler returns exact target without duplicates, deterministic regardless of input order", () => {
+  const first = sampleWorks(synthCorpus(), 200).map((w) => w.id);
+  const second = sampleWorks(synthCorpus().reverse(), 200).map((w) => w.id);
+  assert.equal(first.length, 200);
+  assert.equal(new Set(first).size, 200);
+  assert.deepEqual(first, second);
+});
+
+test("sampler boosts small traditions while keeping large ones represented", () => {
+  const sample = sampleWorks(synthCorpus(), 200);
+  const baroque = sample.filter((w) => w.tradition === "Baroque").length / sample.length;
+  assert.ok(baroque > 0.2, `expected baroque > 20%, got ${(baroque * 100).toFixed(1)}%`);
+  assert.ok(baroque < 0.55, `expected baroque < 55%, got ${(baroque * 100).toFixed(1)}%`);
+});
+
+test("sampler prefers harmonically richer works within a tradition", () => {
+  const folk = sampleWorks(synthCorpus(), 200).filter((w) => w.tradition === "European Folk");
+  const rich = folk.filter((w) => w.complexity > 0.8).length / folk.length;
+  assert.ok(rich > 0.25, `rich folk are 11% of pool, got ${(rich * 100).toFixed(1)}%`);
+});
+
+test("sampler skips works with missing data or implausible years", () => {
+  const works = [
+    synthWork("ok", "Baroque", 0.5, 1730),
+    { ...synthWork("bad-year", "Baroque", 0.5, 99999) },
+    { ...synthWork("bad-curve", "Baroque", 0.5, 1730), curve: [0, 1] },
+  ];
+  assert.deepEqual(sampleWorks(works, 10).map((w) => w.id), ["ok"]);
+});
