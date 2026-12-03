@@ -30,7 +30,7 @@ http://127.0.0.1:5173/
   - Its **Elaine Chew 3D Spiral Array** harmonic curve relative to the piece's tonic (estimated via Krumhansl–Schmuckler key finding)
   - Its **harmonic pigment** derived strictly from real pitch-class function and sensory roughness
   - A real **4-voice MIDI chord reduction** for optional Web Audio auditioning
-- The 5,200 works are not a uniform draw: without balancing, European folk songs represent roughly two-thirds of the raw corpus. Each musical tradition receives a quota growing as its size to the power `0.55`, and within a tradition harmonically expressive works are weighted higher using a seeded Efraimidis–Spirakis draw. `npm test` checks the parser and sampler.
+- The 7,500 works are not a uniform draw: without balancing, European folk songs represent roughly two-thirds of the raw corpus. Each musical tradition receives a quota growing as its size to the power `0.55`, and within a tradition harmonically expressive works are weighted higher using a seeded Efraimidis–Spirakis draw. `npm test` checks the parser and sampler.
 
 `npm run data` caches downloaded repositories and parsed scores under `scripts/cache/` (gitignored), so reruns work offline. Pass `--refresh` to re-download, or `ARCHIVE_TARGET=2000` to build a smaller sample.
 
@@ -46,7 +46,7 @@ Outputs:
 
 ## Visual & acoustic mapping
 
-- One score → one continuous 16-segment camera-facing acoustic filament with cylindrical silk-string lighting, opaque and depth-tested
+- One score → one continuous 17-node Catmull–Rom camera-facing acoustic filament with anisotropic silk-string lighting, `fwidth` sub-pixel edge anti-aliasing, analytic divergence-free harmonic currents, and direct hardware MSAA up to 2× Retina DPR (with automatic adaptive DPR on slower GPUs)
 - Filament colour comes strictly from harmony: champagne ivory & gold for tonic consonance, amber for diatonic movement, slate-indigo for minor and modal gravity, celadon for pentatonic openness, and terracotta copper for chromatic tension
 - **Canon** → nine centuries sorted by time and harmonic complexity
 - **Harmonic** → continents of musical likeness with build-time named regions

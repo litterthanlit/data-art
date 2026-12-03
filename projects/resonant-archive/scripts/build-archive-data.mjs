@@ -20,7 +20,7 @@ const OUT_DIR = join(ROOT, "public", "data");
 const OUT_BIN = join(OUT_DIR, "resonant-archive.bin");
 const OUT_META = join(OUT_DIR, "resonant-archive.json");
 
-const TARGET = Number(process.env.ARCHIVE_TARGET) || 5200;
+const TARGET = Number(process.env.ARCHIVE_TARGET) || 7500;
 const SEED = 20261202;
 const YEAR_RANGE = [900, 1945];
 const SAMPLE_TRADITION_POWER = 0.55; // small traditions keep a vivid presence beside Essen folk
@@ -553,8 +553,8 @@ function canonHelix(sample) {
 
 /* ---------------------------------------------------------------- islands */
 
-const ISLAND_VOXEL = 2.6;
-const ISLAND_WORKS_PER_LABEL = 580;
+const ISLAND_VOXEL = 2.5;
+const ISLAND_WORKS_PER_LABEL = 820;
 const ISLAND_MIN_SHARE = 0.02;
 
 function nameIslands(sample, latent) {

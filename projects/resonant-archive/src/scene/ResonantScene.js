@@ -1,8 +1,4 @@
 import * as THREE from "three";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { ResonantField } from "../field/ResonantField.js";
 
 export const STATES = {
@@ -36,6 +32,7 @@ export class ResonantScene {
     this.viewport = { width: 1, height: 1 };
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(46, 1, 0.1, 1000);
+    // Direct hardware MSAA on the native swapchain (zero offscreen HalfFloat resolve passes).
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
     this.clock = new THREE.Clock();
     this.animationId = null;
@@ -62,16 +59,18 @@ export class ResonantScene {
     this.zoomLimits = { min: 16, max: 165 };
     this.homeZ = HOME_Z;
     this.scratch = new THREE.Vector3();
+    this.slowFrames = 0;
+    this.checkedPerf = false;
 
     this.organism = new THREE.Group();
     this.field = new ResonantField();
     this.organism.add(this.field.object);
     this.scene.add(this.organism);
 
-    // Scene background converts cleanly to the working linear colour space on every render.
     this.scene.background = new THREE.Color(0x030307);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
-    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 1.75);
+    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(this.pixelRatio);
 
     Object.assign(this.renderer.domElement.style, {
@@ -84,12 +83,6 @@ export class ResonantScene {
     });
     this.renderer.domElement.setAttribute("aria-hidden", "true");
     this.stage.prepend(this.renderer.domElement);
-
-    this.composer = new EffectComposer(this.renderer);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.44, 0.82);
-    this.composer.addPass(this.bloom);
-    this.composer.addPass(new OutputPass());
 
     this.animate = this.animate.bind(this);
     this.handleResize = this.handleResize.bind(this);
@@ -127,8 +120,24 @@ export class ResonantScene {
 
   animate() {
     this.animationId = window.requestAnimationFrame(this.animate);
-    const delta = Math.min(this.clock.getDelta(), 0.1);
+    const rawDelta = this.clock.getDelta();
+    const delta = Math.min(rawDelta, 0.1);
     const speed = this.reducedMotion ? 0.25 : 1;
+
+    // If a slower GPU sustains < 24fps at 2x Retina, step pixelRatio down gracefully once.
+    if (!this.checkedPerf && this.pixelRatio > 1.25 && rawDelta > 0 && rawDelta < 0.5) {
+      if (rawDelta > 0.042) {
+        this.slowFrames += 1;
+        if (this.slowFrames >= 18) {
+          this.checkedPerf = true;
+          this.pixelRatio = 1.25;
+          this.renderer.setPixelRatio(this.pixelRatio);
+          this.renderer.setSize(this.viewport.width, this.viewport.height, false);
+        }
+      } else if (this.time > 2.5) {
+        this.checkedPerf = true;
+      }
+    }
 
     if (!this.paused) {
       this.time += delta * speed;
@@ -408,8 +417,6 @@ export class ResonantScene {
     this.renderer.setSize(width, height, false);
     this.viewport = { width, height };
     this.field.uniforms.uViewScale.value = height / 900;
-    this.composer.setSize(width, height);
-    this.bloom.setSize(Math.round(width / 2), Math.round(height / 2));
     this.pointerDirty = true;
   }
 
@@ -418,12 +425,12 @@ export class ResonantScene {
     const halfFov = THREE.MathUtils.degToRad(this.camera.fov / 2);
     const fitZ = FIT_RADIUS / (Math.tan(halfFov) * Math.min(1, this.camera.aspect));
     this.homeZ = Math.max(HOME_Z, fitZ);
-    this.zoomLimits.max = Math.max(155, this.homeZ * 1.4);
+    this.zoomLimits.max = Math.max(165, this.homeZ * 1.4);
     if (atHome) this.camera.position.z = this.homeZ;
   }
 
   render() {
-    this.composer.render();
+    this.renderer.render(this.scene, this.camera);
   }
 
   dispose() {
@@ -438,7 +445,6 @@ export class ResonantScene {
     canvas.removeEventListener("pointerleave", this.handlePointerLeave);
     canvas.removeEventListener("wheel", this.handleWheel);
     this.field.dispose();
-    this.composer.dispose();
     this.renderer.dispose();
     canvas.remove();
   }
