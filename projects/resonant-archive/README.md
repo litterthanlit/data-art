@@ -46,7 +46,7 @@ Outputs:
 
 ## Visual & acoustic mapping
 
-- One score → one continuous 29-node Catmull–Rom camera-facing acoustic filament with anisotropic silk-string lighting, `fwidth` sub-pixel edge anti-aliasing, and 4× MSAA HalfFloat post-processing up to 2.5× Retina DPR
+- One score → one continuous 17-node Catmull–Rom camera-facing acoustic filament with anisotropic silk-string lighting, `fwidth` sub-pixel edge anti-aliasing, analytic divergence-free harmonic currents, and direct hardware MSAA up to 2× Retina DPR (with automatic adaptive DPR on slower GPUs)
 - Filament colour comes strictly from harmony: champagne ivory & gold for tonic consonance, amber for diatonic movement, slate-indigo for minor and modal gravity, celadon for pentatonic openness, and terracotta copper for chromatic tension
 - **Canon** → nine centuries sorted by time and harmonic complexity
 - **Harmonic** → continents of musical likeness with build-time named regions

@@ -16,8 +16,8 @@ Data metaphor:
 
 ## Visual System
 
-- Full-screen Three.js scene with one unified GPU ribbon mesh of 7,500 curved acoustic filaments (29 Catmull–Rom nodes per filament, ~420,000 triangles).
-- Filaments are camera-facing extruded ribbons with anisotropic cylindrical silk-string lighting, `fwidth` sub-pixel edge anti-aliasing, 4× MSAA HalfFloat `EffectComposer` rendering up to 2.5× Retina DPR, opaque depth testing, sRGB-to-linear decoding with a single fixed chroma lift, neutral tone mapping on `#030307`, and tight bloom (`threshold 0.78`).
+- Full-screen Three.js scene with one unified GPU ribbon mesh of 7,500 curved acoustic filaments (17 Catmull–Rom nodes per filament, ~240,000 triangles).
+- Filaments are camera-facing extruded ribbons with anisotropic cylindrical silk-string lighting, `fwidth` sub-pixel edge anti-aliasing, analytic divergence-free harmonic wave currents, direct hardware MSAA up to 2× Retina DPR (with adaptive DPR fallback), opaque depth testing, sRGB-to-linear decoding with a single fixed chroma lift, and native `NeutralToneMapping` on `#030307`.
 - Width tapers cleanly at the opening and cadence of each piece and scales gently with polyphonic voice count.
 - The auto-cycle runs Canon (18s), Harmonic (20s), Overtone (16s), Harmonic (12s), and repeats.
 - During transitions, filaments lift and arc through a curl field rather than interpolating linearly.

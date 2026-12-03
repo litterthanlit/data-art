@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { fragmentShader, vertexShader } from "./shaders.js";
 
-const SUBDIV = 29; // smooth spline nodes per filament (upsampled from 16 harmonic segments)
+const SUBDIV = 17; // smooth spline nodes per filament (upsampled from 16 harmonic segments)
 
 export class ResonantField {
   constructor() {
