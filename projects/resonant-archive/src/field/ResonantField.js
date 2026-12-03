@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { fragmentShader, vertexShader } from "./shaders.js";
 
-const SUBDIV = 19; // smooth spline nodes per filament (upsampled from 16 harmonic segments)
+const SUBDIV = 29; // smooth spline nodes per filament (upsampled from 16 harmonic segments)
 
 export class ResonantField {
   constructor() {
@@ -18,17 +18,17 @@ export class ResonantField {
         uTime: { value: 0 },
         uMorph: { value: 0 },
         uOvertone: { value: 0 },
-        uRibbonScale: { value: 2.55 },
-        uRibbonWidth: { value: 0.062 },
+        uRibbonScale: { value: 2.75 },
+        uRibbonWidth: { value: 0.044 },
         uHover: { value: -1 },
         uHasHover: { value: 0 },
         uYearWindow: { value: new THREE.Vector2(-9999, 9999) },
         uYearFade: { value: 0 },
         uViewScale: { value: 1 },
-        uIntensity: { value: 1.12 },
-        uChroma: { value: 1.42 },
+        uIntensity: { value: 1.18 },
+        uChroma: { value: 1.44 },
         uCameraZ: { value: 106 },
-        uDepthFloor: { value: 0.34 },
+        uDepthFloor: { value: 0.30 },
         uPlayhead: { value: -1 },
       },
     });

@@ -146,10 +146,10 @@ void main() {
   float dirLen = length(dir);
   vec2 perp = dirLen > 1e-5 ? vec2(-dir.y, dir.x) / dirLen : vec2(0.0, 1.0);
 
-  float taper = 0.2 + 0.8 * pow(sin(clamp(aAlong, 0.0, 1.0) * 3.14159265), 0.48);
-  float voiceScale = 0.72 + clamp(voices, 1.0, 6.0) * 0.11;
-  float minWorld = max(0.035, (-mv.z) * 0.00135 / max(0.5, uViewScale));
-  float halfWidth = max(minWorld, uRibbonWidth * taper * voiceScale * (1.0 + isHover * 1.85 + uOvertone * 0.2));
+  float taper = 0.16 + 0.84 * pow(sin(clamp(aAlong, 0.0, 1.0) * 3.14159265), 0.45);
+  float voiceScale = 0.68 + clamp(voices, 1.0, 6.0) * 0.10;
+  float minWorld = max(0.022, (-mv.z) * 0.00095 / max(0.5, uViewScale));
+  float halfWidth = max(minWorld, uRibbonWidth * taper * voiceScale * (1.0 + isHover * 2.1 + uOvertone * 0.18));
 
   mv.xy += perp * aSide * halfWidth;
 
@@ -200,10 +200,16 @@ void main() {
   float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
   color = max(vec3(0.0), mix(vec3(luma), color, uChroma));
 
-  // Cylindrical silk-string lighting across the ribbon width.
-  float ridge = sqrt(max(0.0, 1.0 - vAcross * vAcross));
-  float silk = 0.42 + 0.58 * ridge;
-  float sheen = pow(ridge, 5.0) * 0.24;
+  // Sub-pixel edge anti-aliasing via screen-space derivatives so 1px threads never stairstep.
+  float edge = abs(vAcross);
+  float aa = max(fwidth(vAcross), 0.04);
+  float edgeFade = 1.0 - smoothstep(1.0 - aa * 1.35, 1.0, edge);
+
+  // Anisotropic cylindrical silk-string lighting with directional key sheen.
+  float ridge = sqrt(max(0.0, 1.0 - edge * edge));
+  float keyLight = clamp(0.58 + 0.42 * (ridge * 0.85 - vAcross * 0.28), 0.25, 1.15);
+  float sheen = pow(ridge, 7.0) * 0.34;
+  float tipSoft = smoothstep(0.0, 0.06, vAlong) * smoothstep(1.0, 0.94, vAlong);
 
   // Travelling acoustic pulse along the hovered/held ribbon while Web Audio plays.
   float pulse = 0.0;
@@ -212,11 +218,13 @@ void main() {
     pulse = exp(-dist * dist * 90.0);
   }
 
-  color = mix(color, vec3(1.0, 0.96, 0.88), vGlow * (0.25 + pulse * 0.65));
+  color = mix(color, vec3(1.0, 0.96, 0.88), vGlow * (0.28 + pulse * 0.65));
 
-  float depthFade = mix(uDepthFloor, 1.0, smoothstep(uCameraZ + 48.0, uCameraZ - 32.0, vDepth));
-  float dim = mix(1.0, mix(0.28, 1.65 + pulse * 0.7, vGlow), uHasHover);
-  vec3 lit = (color * silk + vec3(sheen) * color) * depthFade * uIntensity * vAlpha * dim;
-  gl_FragColor = vec4(lit, 1.0);
+  float depthFade = mix(uDepthFloor, 1.0, smoothstep(uCameraZ + 50.0, uCameraZ - 34.0, vDepth));
+  float dim = mix(1.0, mix(0.26, 1.7 + pulse * 0.7, vGlow), uHasHover);
+  vec3 lit = (color * keyLight + vec3(sheen) * mix(color, vec3(1.0), 0.35)) * depthFade * uIntensity * vAlpha * dim;
+  // Blend the final sub-pixel rim cleanly toward the concert-hall ground (#030307 linear).
+  vec3 ground = vec3(0.0009, 0.0009, 0.0021);
+  gl_FragColor = vec4(mix(ground, lit, edgeFade * (0.35 + 0.65 * tipSoft)), 1.0);
 }
 `;
