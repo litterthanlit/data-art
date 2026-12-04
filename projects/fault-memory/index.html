@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Fault Memory, an interactive 3D Three.js data sculpture of 42,000 real earthquakes plunging 680 km into Earth's mantle — with no globe, only the suspended subduction slabs."
+    />
+    <meta name="theme-color" content="#030307" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23030307'/%3E%3Cpolygon points='16,5 25,17 16,27 7,17' fill='%23e38b52'/%3E%3C/svg%3E"
+    />
+    <title>Fault Memory</title>
+  </head>
+  <body>
+    <main id="stage" aria-label="Fault Memory 3D artwork" aria-describedby="keys">
+      <div id="loader" class="loader is-indeterminate" role="status" aria-live="polite">
+        <span class="loader-label">Mapping the mantle</span>
+        <span class="loader-track"><span id="loader-fill" class="loader-fill"></span></span>
+        <span id="loader-pct" class="loader-pct">0%</span>
+      </div>
+
+      <div id="islands" class="islands" aria-hidden="true"></div>
+
+      <header class="title">
+        <p class="crumbs"><span>data-art</span><span aria-hidden="true">/</span><span>fault-memory</span></p>
+        <h1>Fault Memory</h1>
+        <p class="lead">Earthquakes suspended without a globe — revealing Earth’s plunging subduction slabs.</p>
+        <dl class="stats">
+          <div><dt>Ruptures</dt><dd id="stat-ruptures">—</dd></div>
+          <div><dt>Depth</dt><dd id="stat-depth">—</dd></div>
+          <div><dt>Span</dt><dd id="stat-span">—</dd></div>
+        </dl>
+        <div class="depth-legend" aria-label="Depth colour key: 0 km shallow crust in basalt slate to 700 km deep mantle in crimson and violet">
+          <span class="depth-bar" aria-hidden="true"></span>
+          <div class="depth-ticks" aria-hidden="true">
+            <span>0 km crust</span>
+            <span>300 km</span>
+            <span>700 km mantle</span>
+          </div>
+        </div>
+        <div class="header-pills">
+          <p class="phase-pill" aria-live="polite">
+            <span class="pulse" aria-hidden="true"></span>
+            <span id="phase-name" class="phase-name">Loading</span>
+            <span id="phase" class="phase-desc"></span>
+          </p>
+          <button
+            id="about-toggle"
+            class="about-pill"
+            type="button"
+            aria-expanded="false"
+            aria-controls="about-sheet"
+            aria-keyshortcuts="I"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+              <circle cx="8" cy="8" r="6" />
+              <path d="M8 7.2v3.6" />
+              <circle cx="8" cy="5.1" r="0.55" fill="currentColor" stroke="none" />
+            </svg>
+            <span>About</span>
+          </button>
+        </div>
+        <p id="status" class="status" hidden></p>
+      </header>
+
+      <aside id="about-sheet" class="about-sheet" aria-label="About Fault Memory and its data" hidden>
+        <div class="about-head">
+          <div>
+            <p class="about-eyebrow">Field Notes · USGS FDSN</p>
+            <h2>About Fault Memory</h2>
+          </div>
+          <button id="about-close" class="icon-button" type="button" aria-label="Close about panel">
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <path d="M4.2 4.2 11.8 11.8M11.8 4.2 4.2 11.8" />
+            </svg>
+          </button>
+        </div>
+
+        <p class="about-copy">
+          Fifty-five years of global earthquakes hang in darkness with no map and no globe. Where oceanic plates dive beneath continents, the fractures trace <strong>Wadati–Benioff slabs</strong> plunging up to 701 km into Earth’s mantle.
+        </p>
+
+        <section class="about-section">
+          <h3>Reading the sculpture</h3>
+          <dl class="about-key">
+            <div>
+              <dt>Colour</dt>
+              <dd>
+                <span class="depth-bar depth-bar-inline" aria-hidden="true"></span>
+                <span>Shallow basalt crust (0–70 km) → warm amber slabs (70–300 km) → molten crimson &amp; deep mantle violet (300–701 km).</span>
+              </dd>
+            </div>
+            <div>
+              <dt>Shards</dt>
+              <dd>Scale reflects magnitude (M4.5–9.1). Each faceted crystal is aligned to its local dipping slab via 3D PCA.</dd>
+            </div>
+            <div>
+              <dt>Views</dt>
+              <dd><strong>Mantle</strong> maps true coordinates &amp; exaggerated depth; <strong>Mechanics</strong> groups regimes via 3D UMAP; <strong>Tremor</strong> pulses S-waves from 6 megathrusts.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="about-section">
+          <h3>Historic megathrusts <span class="about-subhint">click to inspect</span></h3>
+          <div id="about-megathrusts" class="megathrust-list"></div>
+        </section>
+
+        <section class="about-section">
+          <h3>Data &amp; archive</h3>
+          <dl class="facts">
+            <div><dt>Catalog</dt><dd id="about-catalog">—</dd></div>
+            <div><dt>Slabs</dt><dd id="about-structure">—</dd></div>
+          </dl>
+          <a id="about-source" class="button-secondary about-source" target="_blank" rel="noopener noreferrer">
+            USGS FDSN Earthquake Catalog <span aria-hidden="true">↗</span>
+          </a>
+        </section>
+      </aside>
+
+      <aside id="inspector" class="inspector" aria-live="polite" aria-label="Rupture details" hidden>
+        <figure class="plate">
+          <canvas id="plate-canvas" class="plate-canvas" aria-hidden="true"></canvas>
+          <figcaption class="plate-note">Depth cross-section (km) · local slab</figcaption>
+        </figure>
+        <div class="caption">
+          <div class="caption-head">
+            <h2 id="event-title"></h2>
+            <span id="event-mag" class="badge badge-mag"></span>
+            <span id="event-held" class="badge" hidden>Held</span>
+          </div>
+          <dl class="facts">
+            <div><dt>Date</dt><dd id="event-date"></dd></div>
+            <div><dt>Depth</dt><dd id="event-depth"></dd></div>
+            <div><dt>Energy</dt><dd id="event-energy"></dd></div>
+            <div><dt>Swarm</dt><dd id="event-swarm"></dd></div>
+          </dl>
+          <a id="event-link" class="button-secondary" target="_blank" rel="noopener noreferrer">
+            Inspect at USGS <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </aside>
+
+      <p class="hint" id="hint">Hover a shard to recall a rupture · click to hold · drag to orbit</p>
+
+      <section class="dock" aria-label="Controls">
+        <span class="cycle" aria-hidden="true"><span id="cycle-fill" class="cycle-fill"></span></span>
+
+        <div class="dock-group">
+          <button id="pause" class="icon-button" type="button" aria-label="Pause" aria-pressed="false" aria-keyshortcuts="Space">
+            <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="2.5" height="10" rx="0.75" /><rect x="9.5" y="3" width="2.5" height="10" rx="0.75" /></svg>
+            <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.4v9.2a.6.6 0 0 0 .9.5l7.3-4.6a.6.6 0 0 0 0-1L5.9 2.9a.6.6 0 0 0-.9.5Z" /></svg>
+          </button>
+          <button id="reset" class="icon-button" type="button" aria-label="Reset view" aria-keyshortcuts="R">
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.75 8a5.25 5.25 0 1 0 1.6-3.77" /><path d="M2.5 2.75v2.5H5" /></svg>
+          </button>
+        </div>
+
+        <span class="divider" aria-hidden="true"></span>
+
+        <fieldset class="segmented">
+          <legend>Sculpture state</legend>
+          <span class="segmented-indicator" aria-hidden="true"></span>
+          <label><input type="radio" name="mode" value="auto" checked aria-keyshortcuts="1" /><span>Auto</span></label>
+          <label><input type="radio" name="mode" value="mantle" aria-keyshortcuts="2" /><span>Mantle</span></label>
+          <label><input type="radio" name="mode" value="mechanics" aria-keyshortcuts="3" /><span>Mechanics</span></label>
+          <label><input type="radio" name="mode" value="tremor" aria-keyshortcuts="4" /><span>Tremor</span></label>
+        </fieldset>
+
+        <span class="divider" aria-hidden="true"></span>
+
+        <label class="switch">
+          <input id="labels" type="checkbox" role="switch" checked aria-keyshortcuts="L" />
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          <span>Labels</span>
+        </label>
+
+        <span class="divider" aria-hidden="true"></span>
+
+        <div class="depth-control">
+          <label for="depth" id="depth-label" class="depth-label">All depths</label>
+          <input id="depth" type="range" min="0" max="580" step="5" value="0" />
+          <button id="depth-all" type="button" class="chip" hidden>All</button>
+        </div>
+
+        <p class="kbd-hints" aria-hidden="true">
+          <span><kbd>␣</kbd> pause</span>
+          <span><kbd>1</kbd>–<kbd>4</kbd> state</span>
+          <span><kbd>L</kbd> labels</span>
+          <span><kbd>I</kbd> info</span>
+          <span><kbd>R</kbd> reset</span>
+          <span><kbd>Esc</kbd> release</span>
+        </p>
+      </section>
+
+      <p id="keys" class="sr-only">
+        Keyboard: Space pauses, R resets the view, 1 to 4 choose Auto, Mantle, Mechanics or Tremor,
+        L toggles region labels, I toggles the About and data panel, arrow keys orbit, plus and minus zoom,
+        Escape closes the panel or releases a held rupture.
+      </p>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
