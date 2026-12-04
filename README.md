@@ -11,3 +11,4 @@ All pieces build into one site, served under one domain: see [site/README.md](si
 - [Solar Wind Breath](projects/solar-wind-breath)
 - [Latent Archive](projects/latent-archive)
 - [Resonant Archive](projects/resonant-archive)
+- [Fault Memory](projects/fault-memory)
