@@ -2,37 +2,39 @@
   {
     "slug": "fault-memory",
     "title": "Fault Memory",
-    "summary": "42,000 earthquakes over fifty-five years hang in darkness with no globe — revealing Earth's plunging subduction slabs as chiseled shards of slate, amber and molten crimson.",
-    "data": "USGS FDSN Earthquake Catalog · 1970–2025 · 0–700 km depth"
+    "summary": "42,000 earthquakes suspended without a globe — revealing Earth's plunging subduction slabs.",
+    "data": "USGS · 1970–2025"
   },
   {
     "slug": "resonant-archive",
     "title": "Resonant Archive",
-    "summary": "7,500 public-domain scores woven into harmonic filaments that sort by century, regroup by musical likeness, and vibrate as overtones you can quietly hear.",
-    "data": "Stanford CCARH, Josquin Research Project & Humdrum · public-domain scores"
+    "summary": "7,500 public-domain scores woven into harmonic filaments you can orbit and quietly hear.",
+    "data": "CCARH · 7,500 scores"
   },
   {
     "slug": "latent-archive",
     "title": "Latent Archive",
-    "summary": "20,000 museum artworks become 320,000 points of pigment that sort themselves by date, regroup by likeness, then dissolve into flowing colour.",
-    "data": "Art Institute of Chicago · public-domain collection"
+    "summary": "20,000 museum artworks dissolved into 320,000 points of pigment by date and likeness.",
+    "data": "AIC · 20,000 works"
   },
   {
     "slug": "varna-weather-galaxy",
     "title": "Varna Weather Galaxy",
-    "summary": "Eleven years of hourly weather over Varna, on the Black Sea, drawn as one slow galaxy.",
-    "data": "Open-Meteo archive · 96,432 hours · 2015–2025"
+    "summary": "Eleven years of hourly Black Sea weather drawn as one slow galaxy.",
+    "data": "Open-Meteo · 2015–2025"
   },
   {
     "slug": "solar-wind-breath",
     "title": "Solar Wind Breath",
     "summary": "The Sun's plasma stream past Earth during the storms of May 2024.",
-    "data": "NASA DONKI eruption and storm catalogues · plasma values reconstructed"
+    "data": "NASA DONKI · May 2024",
+    "hidden": true
   },
   {
     "slug": "trade-organism",
     "title": "Trade Organism",
     "summary": "Global trade drawn as a living system of hubs and flows.",
-    "data": "Illustrative · scaled from public port and trade references"
+    "data": "Illustrative",
+    "hidden": true
   }
 ]
