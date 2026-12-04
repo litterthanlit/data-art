@@ -34,13 +34,18 @@ function decode(text) {
     .replace(/&amp;/g, "&");
 }
 
-// Pieces named in the manifest come first, in its order and with its wording. Any other piece
-// that was built follows by slug, described by its own index.html, so a new piece appears on the
-// home page without anyone editing the manifest.
+export function hiddenSlugs(manifest = []) {
+  return new Set(manifest.filter((entry) => entry.hidden).map((entry) => entry.slug));
+}
+
+// Pieces named in the manifest come first, in its order and with its wording. Entries marked
+// hidden: true are omitted from the gallery (and skipped by the build). Any other piece that was
+// built follows by slug, described by its own index.html.
 export function arrangePieces(built, manifest = []) {
+  const hidden = hiddenSlugs(manifest);
   const bySlug = new Map(built.map((piece) => [piece.slug, piece]));
   const listed = manifest
-    .filter((entry) => bySlug.has(entry.slug))
+    .filter((entry) => !entry.hidden && bySlug.has(entry.slug))
     .map((entry) => ({
       slug: entry.slug,
       title: entry.title || bySlug.get(entry.slug).title || entry.slug,
@@ -49,23 +54,20 @@ export function arrangePieces(built, manifest = []) {
     }));
   const named = new Set(listed.map((piece) => piece.slug));
   const rest = built
-    .filter((piece) => !named.has(piece.slug))
+    .filter((piece) => !named.has(piece.slug) && !hidden.has(piece.slug))
     .sort((a, b) => a.slug.localeCompare(b.slug))
     .map((piece) => ({ slug: piece.slug, title: piece.title || piece.slug, summary: piece.description || "", data: "" }));
   return [...listed, ...rest];
 }
 
-export function renderPiece(piece, index) {
-  const number = String(index + 1).padStart(2, "0");
-  const data = piece.data ? `\n            <span class="piece-data">${escapeHtml(piece.data)}</span>` : "";
+export function renderPiece(piece) {
+  const summary = piece.summary ? `\n              <span class="piece-summary">${escapeHtml(piece.summary)}</span>` : "";
+  const data = piece.data ? `\n            <span class="piece-data meta">${escapeHtml(piece.data)}</span>` : "";
   return `        <li class="piece">
           <a href="/${piece.slug}/">
-            <span class="piece-index" aria-hidden="true">${number}</span>
-            <span class="piece-body">
-              <span class="piece-title">${escapeHtml(piece.title)}</span>
-              <span class="piece-summary">${escapeHtml(piece.summary)}</span>
+            <span class="piece-main">
+              <span class="piece-title">${escapeHtml(piece.title)}<span class="piece-arrow" aria-hidden="true">→</span></span>${summary}
             </span>${data}
-            <span class="piece-arrow" aria-hidden="true">→</span>
           </a>
         </li>`;
 }

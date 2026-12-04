@@ -1,42 +1,128 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Data Art: interactive sculptures made from real data. Museum collections, weather, solar storms and trade, each running live in the browser." />
-    <meta name="theme-color" content="#050506" />
+    <meta
+      name="description"
+      content="Data Art — interactive sculptures made from real public datasets: earthquakes, musical scores, museum collections, and coastal weather, each running live in the browser."
+    />
+    <meta name="theme-color" content="#fafafa" />
     <meta property="og:title" content="Data Art" />
-    <meta property="og:description" content="Interactive sculptures made from real data, each running live in the browser." />
+    <meta
+      property="og:description"
+      content="Interactive sculptures made from real data, each running live in the browser."
+    />
     <meta property="og:type" content="website" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0a0a'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23fafafa'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
     <title>Data Art</title>
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("data-art-theme");
+          if (saved === "dark" || saved === "light") {
+            document.documentElement.dataset.theme = saved;
+            const meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.content = saved === "dark" ? "#0a0a0a" : "#fafafa";
+          }
+        } catch {}
+      })();
+    </script>
     <style>
       :root {
+        color-scheme: light;
+        --canvas: #fafafa;
+        --ink: #0a0a0a;
+        --muted: #6b6b6b;
+        --meta: rgb(10 10 10 / 0.6);
+        --line: rgba(0, 0, 0, 0.08);
+        --hover: rgba(0, 0, 0, 0.035);
+        --active: rgba(0, 0, 0, 0.055);
+        --selection: rgba(0, 0, 0, 0.08);
+        --dot: rgba(0, 0, 0, 0.03);
+        --underline: rgb(10 10 10 / 0.3);
+        --wash-1: rgba(194, 69, 45, 0.06);
+        --wash-2: rgba(25, 86, 219, 0.05);
+        --wash-3: rgba(74, 103, 65, 0.05);
+        --sans: "Geist", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+        --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        --px: clamp(20px, 4vw, 48px);
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      :root[data-theme="dark"] {
         color-scheme: dark;
-        --bg: #050506;
+        --canvas: #0a0a0a;
         --ink: #ededed;
-        --muted: #a1a1a1;
-        --faint: #8a8a8a;
-        --line: rgba(255, 255, 255, 0.1);
-        --accent: #f2c48d;
-        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-        --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        --gutter: clamp(20px, 4vw, 56px);
-        --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+        --muted: #8f8f8f;
+        --meta: rgb(237 237 237 / 0.56);
+        --line: rgba(255, 255, 255, 0.09);
+        --hover: rgba(255, 255, 255, 0.045);
+        --active: rgba(255, 255, 255, 0.075);
+        --selection: rgba(255, 255, 255, 0.14);
+        --dot: rgba(255, 255, 255, 0.035);
+        --underline: rgb(237 237 237 / 0.35);
+        --wash-1: rgba(194, 69, 45, 0.09);
+        --wash-2: rgba(25, 86, 219, 0.07);
+        --wash-3: rgba(74, 103, 65, 0.06);
       }
 
       * {
         box-sizing: border-box;
       }
 
+      html {
+        scroll-behavior: smooth;
+      }
+
       body {
+        position: relative;
+        min-height: 100vh;
         margin: 0;
-        background: var(--bg);
+        background:
+          radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 0) 0 0 / 24px 24px,
+          var(--canvas);
         color: var(--ink);
         font-family: var(--sans);
-        font-size: 16px;
-        line-height: 1.55;
+        font-size: 0.875rem;
+        line-height: 1.6;
+        letter-spacing: -0.006em;
         -webkit-font-smoothing: antialiased;
+        transition: background-color 180ms ease-out, color 180ms ease-out;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background:
+          radial-gradient(ellipse 60% 50% at 20% 10%, var(--wash-1) 0%, transparent 70%),
+          radial-gradient(ellipse 50% 60% at 80% 25%, var(--wash-2) 0%, transparent 70%),
+          radial-gradient(ellipse 60% 40% at 50% 85%, var(--wash-3) 0%, transparent 70%);
+        filter: blur(60px);
+      }
+
+      .grain {
+        pointer-events: none;
+        position: fixed;
+        inset: 0;
+        opacity: 0.055;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='%23808080' fill-opacity='0.18'%3E%3Ccircle cx='12' cy='24' r='1'/%3E%3Ccircle cx='42' cy='67' r='1'/%3E%3Ccircle cx='87' cy='16' r='1'/%3E%3Ccircle cx='129' cy='44' r='1'/%3E%3Ccircle cx='145' cy='102' r='1'/%3E%3Ccircle cx='28' cy='134' r='1'/%3E%3Ccircle cx='76' cy='118' r='1'/%3E%3Ccircle cx='112' cy='150' r='1'/%3E%3C/g%3E%3C/svg%3E");
+      }
+
+      ::selection {
+        background: var(--selection);
       }
 
       a {
@@ -44,187 +130,352 @@
         text-decoration: none;
       }
 
-      :focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: 4px;
+      button {
+        font: inherit;
+        color: inherit;
       }
 
-      .label {
-        font-family: var(--mono);
-        font-size: 12px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--faint);
+      :where(a, button):focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 3px;
+        border-radius: 4px;
       }
 
-      .page {
-        max-width: 1320px;
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      .shell {
+        width: 100%;
+        max-width: 1200px;
         margin: 0 auto;
-        padding: 0 var(--gutter);
+        padding-inline: var(--px);
       }
 
-      .masthead {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        gap: 24px;
-        padding: 28px 0;
-        border-bottom: 1px solid var(--line);
+      .link {
+        color: var(--muted);
+        text-decoration-line: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 4px;
+        text-decoration-color: transparent;
+        transition: color 150ms ease-out, text-decoration-color 150ms ease-out;
       }
 
-      .masthead .label:first-child {
+      @media (hover: hover) {
+        .link:hover {
+          color: var(--ink);
+          text-decoration-color: var(--underline);
+        }
+      }
+
+      .link:focus-visible {
         color: var(--ink);
       }
 
-      /* Asymmetric: the statement sits on the left two thirds, the right third stays empty. */
-      .intro {
-        display: grid;
-        grid-template-columns: repeat(12, minmax(0, 1fr));
-        column-gap: 24px;
-        padding: clamp(72px, 14vh, 168px) 0 clamp(56px, 10vh, 120px);
-      }
-
-      .intro h1 {
-        grid-column: 1 / span 8;
+      .eyebrow {
         margin: 0;
-        font-family: var(--serif);
+        font-size: 0.875rem;
+        line-height: 1.6;
+        letter-spacing: -0.006em;
         font-weight: 400;
-        font-size: clamp(40px, 5.6vw, 76px);
-        line-height: 1.04;
-        letter-spacing: -0.015em;
-      }
-
-      .intro p {
-        grid-column: 1 / span 5;
-        margin: 32px 0 0;
-        max-width: 46ch;
-        font-size: 17px;
         color: var(--muted);
       }
 
-      .pieces {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        border-top: 1px solid var(--line);
+      .meta {
+        font-size: 0.75rem;
+        line-height: 1.4;
+        letter-spacing: -0.005em;
+        font-weight: 600;
+        color: var(--meta);
+        font-variant-numeric: tabular-nums;
       }
 
-      .piece {
-        border-bottom: 1px solid var(--line);
+      /* --------------------------------------------------------------- header */
+
+      .site-header {
+        position: relative;
+        z-index: 10;
+      }
+
+      .site-header .shell {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-block: 22px;
+      }
+
+      .brand {
+        font-weight: 500;
+        color: var(--ink);
+        letter-spacing: -0.01em;
+      }
+
+      .nav {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+      }
+
+      .theme-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin: -6px -8px;
+        padding: 6px 8px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        transition: color 150ms ease-out, background-color 150ms ease-out;
+      }
+
+      @media (hover: hover) {
+        .theme-toggle:hover {
+          color: var(--ink);
+          background: var(--hover);
+        }
+      }
+
+      .theme-toggle:active {
+        background: var(--active);
+      }
+
+      .theme-toggle svg {
+        width: 14px;
+        height: 14px;
+        flex: none;
+      }
+
+      .icon-sun {
+        display: none;
+      }
+
+      :root[data-theme="dark"] .icon-sun {
+        display: block;
+      }
+
+      :root[data-theme="dark"] .icon-moon {
+        display: none;
+      }
+
+      /* ---------------------------------------------------------------- intro */
+
+      .intro {
+        padding-top: clamp(48px, 9vh, 96px);
+        padding-bottom: 20px;
+      }
+
+      .intro-inner {
+        max-width: 800px;
+      }
+
+      .intro h1 {
+        margin: 0;
+        font-size: 0.875rem;
+        line-height: 1.6;
+        letter-spacing: -0.006em;
+        font-weight: 400;
+      }
+
+      .intro-name {
+        display: block;
+        font-weight: 500;
+        color: var(--ink);
+      }
+
+      .intro-role {
+        display: block;
+        color: var(--muted);
+      }
+
+      /* ------------------------------------------------------------ home rows */
+
+      .home-row-grid {
+        display: grid;
+        max-width: 800px;
+        gap: 10px;
+        padding-block: 28px;
+      }
+
+      .home-row-content {
+        min-width: 0;
+      }
+
+      .about-copy {
+        margin: 0;
+        max-width: 560px;
+        color: var(--ink);
+      }
+
+      /* --------------------------------------------------------------- pieces */
+
+      .pieces {
+        margin: -10px 0 0;
+        padding: 0;
+        list-style: none;
       }
 
       .piece a {
-        display: grid;
-        grid-template-columns: repeat(12, minmax(0, 1fr));
-        column-gap: 24px;
+        display: flex;
         align-items: baseline;
-        padding: 40px 0;
+        justify-content: space-between;
+        gap: 20px;
+        margin-inline: -10px;
+        padding: 10px;
+        border-radius: 6px;
+        transition: background-color 150ms ease-out;
       }
 
-      .piece-index {
-        grid-column: 1 / span 1;
-        font-family: var(--mono);
-        font-size: 12px;
-        letter-spacing: 0.08em;
-        color: var(--faint);
+      @media (hover: hover) {
+        .piece a:hover {
+          background: var(--hover);
+        }
       }
 
-      .piece-body {
-        grid-column: 2 / span 6;
+      .piece a:active {
+        background: var(--active);
+      }
+
+      .piece a:focus-visible {
+        outline-offset: 0;
+      }
+
+      .piece-main {
         display: block;
+        min-width: 0;
       }
 
       .piece-title {
-        display: block;
-        font-family: var(--serif);
-        font-size: clamp(28px, 3vw, 40px);
-        line-height: 1.1;
-        letter-spacing: -0.01em;
-        transition: transform 320ms var(--ease), color 320ms var(--ease);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 500;
+        color: var(--ink);
+      }
+
+      .piece-arrow {
+        color: var(--muted);
+        opacity: 0;
+        transform: translateX(-4px);
+        transition: opacity 200ms ease-out, transform 200ms ease-out;
+      }
+
+      .piece a:hover .piece-arrow,
+      .piece a:focus-visible .piece-arrow {
+        opacity: 1;
+        transform: translateX(0);
       }
 
       .piece-summary {
         display: block;
-        margin-top: 12px;
+        margin-top: 2px;
         max-width: 52ch;
         color: var(--muted);
       }
 
       .piece-data {
-        grid-column: 9 / span 3;
-        font-family: var(--mono);
-        font-size: 12px;
-        line-height: 1.6;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        color: var(--faint);
+        flex: none;
+        white-space: nowrap;
       }
 
-      .piece-arrow {
-        grid-column: 12 / span 1;
-        justify-self: end;
-        font-size: 20px;
-        color: var(--faint);
-        transition: transform 320ms var(--ease), color 320ms var(--ease);
+      /* ------------------------------------------------------------- colophon */
+
+      .notes-copy {
+        margin: 0;
+        max-width: 560px;
+        color: var(--muted);
       }
 
-      .piece a:hover .piece-title,
-      .piece a:focus-visible .piece-title {
-        color: var(--accent);
-        transform: translateX(8px);
-      }
-
-      .piece a:hover .piece-arrow,
-      .piece a:focus-visible .piece-arrow {
-        color: var(--accent);
-        transform: translateX(6px);
-      }
-
-      .colophon {
+      .notes-links {
         display: flex;
-        justify-content: space-between;
-        gap: 24px;
         flex-wrap: wrap;
-        padding: 40px 0 56px;
+        gap: 18px;
+        margin: 12px 0 0;
       }
 
-      @media (max-width: 760px) {
-        .intro h1,
-        .intro p {
-          grid-column: 1 / -1;
+      .page-end {
+        padding-bottom: clamp(56px, 10vh, 112px);
+      }
+
+      /* -------------------------------------------------------------- reveal */
+
+      .reveal {
+        animation: reveal-in 700ms var(--ease) both;
+      }
+
+      .reveal-1 {
+        animation-delay: 60ms;
+      }
+
+      .reveal-2 {
+        animation-delay: 120ms;
+      }
+
+      .reveal-3 {
+        animation-delay: 180ms;
+      }
+
+      @keyframes reveal-in {
+        from {
+          opacity: 0.01;
+          transform: translateY(10px);
+          filter: blur(3px);
+        }
+      }
+
+      /* ---------------------------------------------------------- responsive */
+
+      @media (min-width: 768px) {
+        .intro-inner {
+          padding-left: 120px;
         }
 
+        .home-row-grid {
+          grid-template-columns: 120px minmax(0, 1fr);
+          gap: 0;
+          padding-block: 36px;
+        }
+      }
+
+      @media (max-width: 540px) {
         .piece a {
-          row-gap: 16px;
-          padding: 32px 0;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 4px;
         }
 
-        .piece-index {
-          grid-column: 1 / span 2;
-        }
-
-        .piece-body {
-          grid-column: 3 / span 9;
-        }
-
-        .piece-arrow {
-          grid-column: 12 / span 1;
-          grid-row: 1;
-        }
-
-        .piece-data {
-          grid-column: 3 / -1;
+        .nav {
+          gap: 14px;
         }
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .piece-title,
+        html {
+          scroll-behavior: auto;
+        }
+
+        .reveal {
+          animation: none;
+        }
+
+        body,
+        .link,
+        .theme-toggle,
+        .piece a,
         .piece-arrow {
           transition: none;
         }
 
-        .piece a:hover .piece-title,
-        .piece a:focus-visible .piece-title,
         .piece a:hover .piece-arrow,
         .piece a:focus-visible .piece-arrow {
           transform: none;
@@ -233,30 +484,123 @@
     </style>
   </head>
   <body>
-    <div class="page">
-      <header class="masthead">
-        <span class="label">Data Art</span>
-        <span class="label"><!-- count --></span>
-      </header>
+    <div class="grain" aria-hidden="true"></div>
 
-      <main>
-        <section class="intro" aria-labelledby="statement">
-          <h1 id="statement">Sculptures made of data.</h1>
-          <p>
-            Each piece takes one real dataset and gives it a body: a museum's collection, a city's weather, a week of
-            solar storms. They run live in your browser. Open one, then drag, scroll and wait.
-          </p>
-        </section>
+    <header class="site-header">
+      <div class="shell">
+        <a href="/" class="brand">data-art</a>
+        <nav class="nav" aria-label="Site navigation">
+          <a href="https://www.litt.design/" target="_blank" rel="noopener noreferrer" class="link">
+            litt.design<span class="sr-only"> (opens in a new tab)</span>
+          </a>
+          <button
+            id="theme-toggle"
+            class="theme-toggle"
+            type="button"
+            aria-label="Switch to dark mode"
+            aria-pressed="false"
+          >
+            <svg class="icon-moon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13.2 9.9A5.5 5.5 0 0 1 6.1 2.8a5.5 5.5 0 1 0 7.1 7.1Z" />
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+              <circle cx="8" cy="8" r="2.8" />
+              <path d="M8 2v1.3M8 12.7V14M2 8h1.3M12.7 8H14M3.75 3.75l.9.9M11.35 11.35l.9.9M12.25 3.75l-.9.9M4.65 11.35l-.9.9" />
+            </svg>
+            <span id="theme-label">Dark</span>
+          </button>
+        </nav>
+      </div>
+    </header>
 
-        <ol class="pieces" aria-label="Works">
+    <main class="page-end">
+      <section class="intro" aria-labelledby="title">
+        <div class="shell">
+          <div class="intro-inner reveal">
+            <h1 id="title">
+              <span class="intro-name">Data Art</span>
+              <span class="intro-role">Interactive sculptures made from real data</span>
+            </h1>
+          </div>
+        </div>
+      </section>
+
+      <section id="about" aria-labelledby="about-heading" class="reveal reveal-1">
+        <div class="shell">
+          <div class="home-row-grid">
+            <h2 id="about-heading" class="eyebrow">About</h2>
+            <div class="home-row-content">
+              <p class="about-copy">
+                Each piece takes one real public dataset — earthquakes plunging into the mantle, centuries of musical
+                scores, a museum's paintings, a decade of coastal weather — and gives it a body you can orbit live in
+                the browser.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="works" aria-labelledby="works-heading" class="reveal reveal-2">
+        <div class="shell">
+          <div class="home-row-grid">
+            <h2 id="works-heading" class="eyebrow">Works</h2>
+            <div class="home-row-content">
+              <ol class="pieces" aria-label="Works">
 <!-- pieces -->
-        </ol>
-      </main>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </section>
 
-      <footer class="colophon">
-        <span class="label"><!-- count --> · built with Three.js</span>
-        <span class="label">Best on a large screen</span>
-      </footer>
-    </div>
+      <section id="notes" aria-labelledby="notes-heading" class="reveal reveal-3">
+        <div class="shell">
+          <div class="home-row-grid">
+            <h2 id="notes-heading" class="eyebrow">Colophon</h2>
+            <div class="home-row-content">
+              <p class="notes-copy">
+                <!-- count --> · Built with Three.js · Drag to orbit, scroll to zoom. Best on a large screen.
+              </p>
+              <p class="notes-links">
+                <a href="https://github.com/litterthanlit/data-art" target="_blank" rel="noopener noreferrer" class="link">
+                  GitHub ↗
+                </a>
+                <a href="https://www.litt.design/" target="_blank" rel="noopener noreferrer" class="link">
+                  litt.design ↗
+                </a>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const root = document.documentElement;
+        const button = document.getElementById("theme-toggle");
+        const label = document.getElementById("theme-label");
+        const meta = document.querySelector('meta[name="theme-color"]');
+
+        function apply(theme, persist) {
+          const dark = theme === "dark";
+          root.dataset.theme = dark ? "dark" : "light";
+          button.setAttribute("aria-pressed", String(dark));
+          button.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+          label.textContent = dark ? "Light" : "Dark";
+          if (meta) meta.content = dark ? "#0a0a0a" : "#fafafa";
+          if (persist) {
+            try {
+              localStorage.setItem("data-art-theme", dark ? "dark" : "light");
+            } catch {}
+          }
+        }
+
+        apply(root.dataset.theme === "dark" ? "dark" : "light", false);
+        button.addEventListener("click", () => {
+          apply(root.dataset.theme === "dark" ? "light" : "dark", true);
+        });
+      })();
+    </script>
   </body>
 </html>

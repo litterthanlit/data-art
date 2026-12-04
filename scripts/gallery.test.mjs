@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { arrangePieces, escapeHtml, isSlug, readMeta, renderGallery, renderPiece } from "./lib/gallery.mjs";
+import { arrangePieces, escapeHtml, hiddenSlugs, isSlug, readMeta, renderGallery, renderPiece } from "./lib/gallery.mjs";
 
 test("a slug is lowercase letters, digits and hyphens, and does not start with a hyphen", () => {
   assert.equal(isSlug("latent-archive"), true);
@@ -48,6 +48,21 @@ test("pieces in the manifest come first in its order, the rest follow by slug", 
   ]);
 });
 
+test("manifest entries marked hidden are excluded from arrangePieces and reported by hiddenSlugs", () => {
+  const built = [
+    { slug: "shown", title: "Shown", description: "Visible." },
+    { slug: "parked", title: "Parked", description: "Hidden for now." },
+  ];
+  const manifest = [
+    { slug: "shown", title: "Shown", summary: "Visible.", data: "Src" },
+    { slug: "parked", title: "Parked", summary: "Hidden for now.", hidden: true },
+  ];
+  assert.deepEqual([...hiddenSlugs(manifest)], ["parked"]);
+  assert.deepEqual(arrangePieces(built, manifest), [
+    { slug: "shown", title: "Shown", summary: "Visible.", data: "Src" },
+  ]);
+});
+
 test("a piece with no title anywhere falls back to its slug", () => {
   assert.deepEqual(arrangePieces([{ slug: "bare", title: "", description: "" }], []), [
     { slug: "bare", title: "bare", summary: "", data: "" },
@@ -55,9 +70,8 @@ test("a piece with no title anywhere falls back to its slug", () => {
 });
 
 test("renderPiece links to the piece's path and escapes its text", () => {
-  const html = renderPiece({ slug: "a-b", title: "Rock & <Roll>", summary: 'Say "hi"', data: "" }, 2);
+  const html = renderPiece({ slug: "a-b", title: "Rock & <Roll>", summary: 'Say "hi"', data: "" });
   assert.match(html, /<a href="\/a-b\/">/);
-  assert.match(html, />03</);
   assert.match(html, /Rock &amp; &lt;Roll&gt;/);
   assert.match(html, /Say &quot;hi&quot;/);
   assert.doesNotMatch(html, /piece-data/);
@@ -68,7 +82,7 @@ test("renderGallery fills the list and every count marker", () => {
   const template = "<p><!-- count --></p><ol>\n<!-- pieces -->\n</ol><p><!-- count --></p>";
   const one = renderGallery(template, [{ slug: "a", title: "A", summary: "", data: "Src" }]);
   assert.equal(one.match(/1 work(?!s)/g).length, 2);
-  assert.match(one, /class="piece-data">Src</);
+  assert.match(one, /class="piece-data meta">Src</);
   const two = renderGallery(template, [
     { slug: "a", title: "A", summary: "", data: "" },
     { slug: "b", title: "B $& $1", summary: "", data: "" },
