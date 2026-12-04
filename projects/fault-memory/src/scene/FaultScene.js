@@ -56,6 +56,7 @@ export class FaultScene {
     this.pinchStart = null;
     this.baseRotation = { x: 0.14, y: 0 };
     this.autoRotationY = 0;
+    this.focusTarget = null;
     this.zoomLimits = { min: 18, max: 165 };
     this.homeZ = HOME_Z;
     this.scratch = new THREE.Vector3();
@@ -155,6 +156,21 @@ export class FaultScene {
     const ease = 1 - Math.exp(-delta * (this.paused ? 0 : 0.72));
     this.morph += (target.morph - this.morph) * ease;
     this.tremor += (target.tremor * tremorCap - this.tremor) * ease * 1.4;
+
+    if (this.focusTarget) {
+      const focusEase = this.reducedMotion ? 1 : 1 - Math.exp(-delta * 4.2);
+      const targetBaseY = this.focusTarget.y - this.autoRotationY;
+      this.baseRotation.x += (this.focusTarget.x - this.baseRotation.x) * focusEase;
+      this.baseRotation.y += (targetBaseY - this.baseRotation.y) * focusEase;
+      if (
+        Math.abs(this.focusTarget.x - this.baseRotation.x) < 0.002 &&
+        Math.abs(targetBaseY - this.baseRotation.y) < 0.002
+      ) {
+        this.baseRotation.x = this.focusTarget.x;
+        this.baseRotation.y = targetBaseY;
+        this.focusTarget = null;
+      }
+    }
 
     this.applyRotation();
 
@@ -258,7 +274,19 @@ export class FaultScene {
     this.onSelect(index);
   }
 
+  focusEvent(index, targetMorph = this.morph) {
+    if (!this.catalog || index === null || index === undefined) return;
+    const p = this.field.anchorOf(index, targetMorph, this.scratch);
+    const currentY = this.baseRotation.y + this.autoRotationY;
+    const rawY = Math.atan2(-p.x, p.z);
+    const deltaY = Math.atan2(Math.sin(rawY - currentY), Math.cos(rawY - currentY));
+    const targetX = THREE.MathUtils.clamp(Math.atan2(p.y, Math.hypot(p.x, p.z)), -0.95, 0.95);
+    this.focusTarget = { x: targetX, y: currentY + deltaY };
+    this.select(index);
+  }
+
   resetView() {
+    this.focusTarget = null;
     this.baseRotation.x = 0.14;
     this.baseRotation.y = 0;
     this.autoRotationY = 0;
@@ -315,6 +343,7 @@ export class FaultScene {
   /* ------------------------------------------------------------ input */
 
   handlePointerDown(event) {
+    this.focusTarget = null;
     this.activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     this.renderer.domElement.setPointerCapture?.(event.pointerId);
 
@@ -412,6 +441,7 @@ export class FaultScene {
   }
 
   rotateBy(dx, dy) {
+    this.focusTarget = null;
     this.baseRotation.y += dx;
     this.baseRotation.x = THREE.MathUtils.clamp(this.baseRotation.x + dy, -1.2, 1.2);
   }

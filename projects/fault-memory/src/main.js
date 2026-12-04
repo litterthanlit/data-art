@@ -8,7 +8,7 @@ import { SlabProfilePlate } from "./ui/SlabProfilePlate.js";
 import { formatDepthFilter, formatDepthZone, formatEnergy, usgsUrl } from "./ui/readouts.js";
 
 const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-const state = { paused: false, mode: "auto", depthMin: 0, held: null, labels: true };
+const state = { paused: false, mode: "auto", depthMin: 0, held: null, labels: true, aboutOpen: false };
 
 let activeScene = null;
 let regionLabels = null;
@@ -50,6 +50,7 @@ async function boot() {
     onSelect: (index) => {
       state.held = index;
       showEvent(index);
+      syncMegathrustHighlight();
     },
     onPhase: (_, info) => {
       const [name, description] = info.label.split(" — ");
@@ -67,6 +68,7 @@ async function boot() {
   scene.setMode(state.mode);
   scene.setPaused(state.paused);
   scene.setDepthMin(state.depthMin);
+  populateAbout(catalog);
   cleanupControls = wireControls(scene);
   scene.start();
 
@@ -84,9 +86,63 @@ function showProgress(fraction) {
   document.getElementById("loader-pct").textContent = `${Math.round(fraction * 100)}%`;
 }
 
+function populateAbout(data) {
+  let majorCount = 0;
+  for (let i = 0; i < data.count; i += 1) {
+    if (data.mags[i] >= 6.99) majorCount += 1;
+  }
+  const [first, last] = data.meta.years;
+  const slabCount = data.meta.mantleLabels?.length || 8;
+  const familyCount = data.meta.families?.length || 0;
+
+  document.getElementById("about-catalog").textContent =
+    `${data.count.toLocaleString()} reviewed ruptures (${first}–${last}) · all ${majorCount.toLocaleString()} M7.0+ preserved`;
+  document.getElementById("about-structure").textContent =
+    `${slabCount} fitted Wadati–Benioff curtains · ${familyCount.toLocaleString()} linked M6.8+ swarms`;
+  document.getElementById("about-source").href =
+    data.meta.sourceUrl || "https://earthquake.usgs.gov/fdsnws/event/1/";
+
+  const list = document.getElementById("about-megathrusts");
+  list.replaceChildren();
+  for (const item of data.meta.megathrusts || []) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "megathrust-item";
+    button.dataset.eventIndex = String(item.index);
+    button.dataset.eventDepth = String(item.depth);
+
+    const mag = document.createElement("span");
+    mag.className = "megathrust-mag";
+    mag.textContent = `M${item.mag.toFixed(1)}`;
+
+    const name = document.createElement("span");
+    name.className = "megathrust-name";
+    name.textContent = item.place.replace(/\s+Earthquake\b/i, "");
+
+    const depth = document.createElement("span");
+    depth.className = "megathrust-depth";
+    depth.textContent = `${Math.round(item.depth)} km`;
+
+    button.append(mag, name, depth);
+    list.append(button);
+  }
+  syncMegathrustHighlight();
+}
+
+function syncMegathrustHighlight() {
+  const buttons = document.querySelectorAll(".megathrust-item");
+  buttons.forEach((button) => {
+    button.classList.toggle("is-active", Number(button.dataset.eventIndex) === state.held);
+  });
+}
+
 function wireControls(scene) {
   const pauseButton = document.getElementById("pause");
   const resetButton = document.getElementById("reset");
+  const aboutToggle = document.getElementById("about-toggle");
+  const aboutClose = document.getElementById("about-close");
+  const aboutSheet = document.getElementById("about-sheet");
+  const megathrustList = document.getElementById("about-megathrusts");
   const modeInputs = [...document.querySelectorAll('input[name="mode"]')];
   const depthInput = document.getElementById("depth");
   const depthAll = document.getElementById("depth-all");
@@ -97,6 +153,13 @@ function wireControls(scene) {
     scene.setPaused(state.paused);
     pauseButton.setAttribute("aria-label", state.paused ? "Resume" : "Pause");
     pauseButton.setAttribute("aria-pressed", String(state.paused));
+  };
+
+  const setAboutOpen = (open) => {
+    state.aboutOpen = Boolean(open);
+    aboutSheet.hidden = !state.aboutOpen;
+    aboutToggle.setAttribute("aria-expanded", String(state.aboutOpen));
+    document.body.classList.toggle("about-open", state.aboutOpen);
   };
 
   const moveIndicator = () => {
@@ -135,6 +198,21 @@ function wireControls(scene) {
       updatePause();
     },
     reset: () => scene.resetView(),
+    aboutToggle: () => setAboutOpen(!state.aboutOpen),
+    aboutClose: () => {
+      setAboutOpen(false);
+      aboutToggle.focus();
+    },
+    megathrustClick: (event) => {
+      const button = event.target.closest?.(".megathrust-item");
+      if (!button) return;
+      const index = Number(button.dataset.eventIndex);
+      const depth = Number(button.dataset.eventDepth);
+      if (Number.isFinite(depth) && state.depthMin > depth) setDepth(0);
+      if (scene.phase === "mechanics") setMode("mantle");
+      scene.focusEvent(index, 0);
+      if (window.innerWidth <= 860) setAboutOpen(false);
+    },
     mode: (event) => setMode(event.target.value),
     depth: () => setDepth(Number(depthInput.value)),
     depthAll: () => setDepth(0),
@@ -151,7 +229,12 @@ function wireControls(scene) {
         " ": handlers.pause,
         r: handlers.reset,
         R: handlers.reset,
-        Escape: () => scene.select(null),
+        i: handlers.aboutToggle,
+        I: handlers.aboutToggle,
+        Escape: () => {
+          if (state.aboutOpen) setAboutOpen(false);
+          else scene.select(null);
+        },
         ArrowLeft: () => scene.rotateBy(-0.12, 0),
         ArrowRight: () => scene.rotateBy(0.12, 0),
         ArrowUp: () => scene.rotateBy(0, -0.1),
@@ -174,6 +257,9 @@ function wireControls(scene) {
 
   pauseButton.addEventListener("click", handlers.pause);
   resetButton.addEventListener("click", handlers.reset);
+  aboutToggle.addEventListener("click", handlers.aboutToggle);
+  aboutClose.addEventListener("click", handlers.aboutClose);
+  megathrustList.addEventListener("click", handlers.megathrustClick);
   modeInputs.forEach((input) => input.addEventListener("change", handlers.mode));
   depthInput.addEventListener("input", handlers.depth);
   depthAll.addEventListener("click", handlers.depthAll);
@@ -184,6 +270,7 @@ function wireControls(scene) {
   window.addEventListener("keydown", handlers.key);
 
   updatePause();
+  setAboutOpen(state.aboutOpen);
   setMode(state.mode);
   setDepth(state.depthMin);
   setLabels(state.labels);
@@ -191,6 +278,9 @@ function wireControls(scene) {
   return () => {
     pauseButton.removeEventListener("click", handlers.pause);
     resetButton.removeEventListener("click", handlers.reset);
+    aboutToggle.removeEventListener("click", handlers.aboutToggle);
+    aboutClose.removeEventListener("click", handlers.aboutClose);
+    megathrustList.removeEventListener("click", handlers.megathrustClick);
     modeInputs.forEach((input) => input.removeEventListener("change", handlers.mode));
     depthInput.removeEventListener("input", handlers.depth);
     depthAll.removeEventListener("click", handlers.depthAll);

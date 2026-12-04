@@ -17,22 +17,22 @@ Data metaphor:
 ## Visual System
 
 - Full-screen Three.js scene rendering directly to the native hardware MSAA swapchain (`antialias: true`, up to 2× Retina DPR with adaptive DPR fallback, zero offscreen bloom resolve passes) with `NeutralToneMapping` on `#030307`.
-- One unified `InstancedMesh` of 48,000 faceted 3D crystal shards (12-face chiseled prism, single draw call) shaded with three-point cinema lighting, Fresnel obsidian rim highlights, micro-facet specular glints, internal subsurface magma glow on deep-focus shards, and exponential subterranean depth haze.
+- One unified `InstancedBufferGeometry` of 42,000 faceted 3D crystal shards (10-face chiseled prism, single draw call) shaded with three-point cinema lighting, Fresnel obsidian rim highlights, micro-facet specular glints, internal subsurface magma glow on deep-focus shards, and exponential subterranean depth haze.
 - Offline-sculpted translucent dark-obsidian subduction slab curtains fitted through the 8 major Wadati–Benioff zones give monumental physical mass in `Mantle` and `Tremor` and dissolve smoothly during `Mechanics`.
-- The auto-cycle runs Mantle (18s), Mechanics (20s), Tremor (16s), Mantle (12s), and repeats.
+- The auto-cycle runs Mantle (18s), Mechanics (18s), Tremor (16s), Mantle (12s), and repeats.
 
 ## Data
 
 - Public-domain USGS FDSN Earthquake Catalog (`earthquake.usgs.gov/fdsnws/event/1/query`), 1970–2025: all global `M5.0+` events plus all deep-focus `M4.5+` events (`depth >= 120 km`).
 - Cached locally in `scripts/cache/` (gitignored) so reruns work offline.
-- Deterministic depth-stratified sampling selects 48,000 events while guaranteeing every `M7.0+` megathrust event is included. Offline Houdini-style spatial PCA computes every event's local slab normal and strike tangent, links real mainshock-aftershock families, fits the 8 subduction slab curtain meshes, runs seeded 3D UMAP, and discovers named regions.
+- Deterministic depth-stratified sampling selects 42,000 events while guaranteeing every `M7.0+` megathrust event is included. Offline Houdini-style spatial PCA computes every event's local slab normal and strike tangent, links real mainshock-aftershock families, fits the 8 subduction slab curtain meshes, runs seeded 3D UMAP, and discovers named regions.
 - Outputs `public/data/fault-memory.bin` (`FMEM` binary) and `public/data/fault-memory.json` (columnar metadata, slab meshes, megathrust anchors, and named regions). Runs 100% offline in the browser.
 
 ## Interaction
 
 - Drag to orbit, scroll or pinch to zoom, Reset (`R`), Pause (`Space`).
 - State: Auto, Mantle, Mechanics, Tremor (`1`–`4`).
-- Labels toggle (`L`).
+- Labels toggle (`L`) and **About** Field Notes sheet (`I`) with depth colour key, visual encoding guide, USGS source metadata, and clickable historic megathrusts that smoothly focus and hold each rupture.
 - **Depth Peeler** slider (`0 – 680 km`): peels away the shallow crust downward to expose only the deep-mantle plunging slabs; `All` button clears it.
-- Hover any shard to inspect its vertical geological depth cross-section plate, real magnitude, depth, energy release and aftershock sequence (highlighting its full aftershock family in 3D); click to hold; `Escape` to release.
+- Hover any shard to inspect its vertical geological depth cross-section plate, real magnitude, depth, energy release and aftershock sequence (highlighting its full aftershock family in 3D); click to hold; `Escape` to close the panel or release.
 - Full keyboard control and `prefers-reduced-motion` support.

@@ -37,7 +37,8 @@ Outputs:
 ## Interaction
 
 - **Depth Peeler** slider slices away the shallow crust (`0 → 680 km`) to expose only the hanging deep-mantle subduction curtains.
-- Hover any shard to inspect its 3×-DPI geological vertical depth cross-section, magnitude, energy equivalent, and linked aftershock family (lighting up the full swarm in 3D). Click to hold; `Escape` to release.
-- Keys: `Space` to pause, `R` to reset, `1`–`4` for Auto, Mantle, Mechanics and Tremor, `L` for labels, arrow keys to orbit, `+` / `-` to zoom.
+- **About** (`I`) opens the Field Notes sheet explaining the sculpture's visual encoding, live archive counts, USGS FDSN source link, and clickable historic megathrusts that smoothly rotate the camera to inspect each rupture and its linked aftershock swarm.
+- Hover any shard to inspect its 3×-DPI geological vertical depth cross-section, magnitude, energy equivalent, and linked aftershock family (lighting up the full swarm in 3D). Click to hold; `Escape` to close the panel or release.
+- Keys: `Space` to pause, `R` to reset, `1`–`4` for Auto, Mantle, Mechanics and Tremor, `L` for labels, `I` for About & Data, arrow keys to orbit, `+` / `-` to zoom.
 
 This is a data sculpture, not a hazard map.
