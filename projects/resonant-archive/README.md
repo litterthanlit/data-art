@@ -29,7 +29,8 @@ http://127.0.0.1:5173/
 - Every `.krn` score is parsed directly into 16 equal temporal segments. From each segment we extract:
   - Its **Elaine Chew 3D Spiral Array** harmonic curve relative to the piece's tonic (estimated via Krumhansl–Schmuckler key finding)
   - Its **harmonic pigment** derived strictly from real pitch-class function and sensory roughness
-  - A real **4-voice MIDI chord reduction** for optional Web Audio auditioning
+  - A real **4-voice MIDI chord reduction** for the tune it draws and for optional Web Audio auditioning
+- Most scores carry no date. Folk songs get a stand-in year (1865 for Europe, 1885 for China), and many others a year worked out from when the composer lived. These years place a work in the Canon. The card says "Undated" or "c." and never states them as fact
 - The 7,500 works are not a uniform draw: without balancing, European folk songs represent roughly two-thirds of the raw corpus. Each musical tradition receives a quota growing as its size to the power `0.55`, and within a tradition harmonically expressive works are weighted higher using a seeded Efraimidis–Spirakis draw. `npm test` checks the parser and sampler.
 
 `npm run data` caches downloaded repositories and parsed scores under `scripts/cache/` (gitignored), so reruns work offline. Pass `--refresh` to re-download, or `ARCHIVE_TARGET=2000` to build a smaller sample.
@@ -46,7 +47,8 @@ Outputs:
 
 ## Visual & acoustic mapping
 
-- One score → one trail of powder, bent by the score's own path through the Spiral Array. Each grain takes the colour of the harmony where it lies, and more voices make a wider trail. A note runs along each and lifts the grains it passes. A recalled score gathers its powder into one bright line
+- One score → one trail of powder, bent by the score's own path through the Spiral Array. Each grain takes the colour of the harmony where it lies, and more voices make a wider trail. A note runs along each and lifts the grains it passes.
+- A recalled score leaves its thread and draws its tune in powder, facing you, high notes high and the first on the left. The bright line joins the highest note of each of the 16 parts, and the notes under it run beneath. `src/score/powder.js` lays the grains out once, for both the sculpture and the card, so the two always match
 - Depth comes from light and shade, with no highlights and no glow. `src/field/Threads.js` works out once a frame where every thread runs and how much sun reaches it, and keeps that in a texture. The grains only read it
 - The number of grains follows the number of pixels: one to two million on a laptop, about half that on phones and slow machines, and more when you come close. Fewer grains are drawn larger, so a trail keeps its body
 - `src/scene/Steady.js` mixes each frame with the ones before it, as film does. Without that, grains finer than a pixel flicker. The saved still averages eight frames
@@ -54,7 +56,7 @@ Outputs:
 - **Canon** → nine centuries sorted by time and harmonic complexity, wound along the coil
 - **Harmonic** → continents of musical likeness with build-time named regions
 - **Overtone** → threads grow long and sweep in bands along a slow current (`shared/flow.js`), plucked by standing waves
-- **Sound** (muted by default, toggle via dock or `S`) → procedural Web Audio felt-piano & concert-hall reverb plays the hovered or held piece's real 16-bar harmonic reduction in sync with a luminous pulse travelling down the 3D filament
+- **Sound** (muted by default, toggle via dock or `S`) → procedural Web Audio felt-piano & concert-hall reverb plays the hovered or held piece's 16 chords in sync with a burst of light that travels along its tune
 
 ## Interaction
 
