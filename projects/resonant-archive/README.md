@@ -46,11 +46,12 @@ Outputs:
 
 ## Visual & acoustic mapping
 
-- One score → one thread, bent by the score's own path through the Spiral Array and lit as hair is (Kajiya–Kay). A note of light runs along each. The threads are drawn as one instanced ribbon that reads its path and colour from textures, and `shared/Glow.js` lets the brightest spill light
+- One score → one thread, bent by the score's own path through the Spiral Array. A thread is a band of small matte chips, one for each of its 16 chords, and more voices make a wider band. In the Overtone, where threads stretch out, every chip splits in two. A note runs along each and lifts the chips it passes. A recalled score gathers its chips into one line
+- Depth comes from light and shade, with no highlights and no glow. `src/field/Threads.js` works out once a frame where every thread runs and how much sun reaches it, and keeps that in a texture. The chips only read it. On narrow screens and slow machines the chips stay whole, which is half as many to draw
 - Filament colour comes strictly from harmony: champagne ivory & gold for tonic consonance, amber for diatonic movement, slate-indigo for minor and modal gravity, celadon for pentatonic openness, and terracotta copper for chromatic tension
 - **Canon** → nine centuries sorted by time and harmonic complexity, wound along the coil
 - **Harmonic** → continents of musical likeness with build-time named regions
-- **Overtone** → threads grow long and sweep along a slow current (`shared/flow.js`), plucked by standing waves
+- **Overtone** → threads grow long and sweep in bands along a slow current (`shared/flow.js`), plucked by standing waves
 - **Sound** (muted by default, toggle via dock or `S`) → procedural Web Audio felt-piano & concert-hall reverb plays the hovered or held piece's real 16-bar harmonic reduction in sync with a luminous pulse travelling down the 3D filament
 
 ## Interaction
