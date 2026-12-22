@@ -2,6 +2,7 @@ import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import { Frame } from "../../../shared/Frame.js";
 import { Labels } from "../../../shared/Labels.js";
+import { Paper } from "../../../shared/Paper.js";
 import "./styles.css";
 import { describeEvent, loadFaults, MissingFaultDataError } from "./archive/loadFaults.js";
 import { FaultScene } from "./scene/FaultScene.js";
@@ -191,6 +192,11 @@ function wireControls(scene) {
     labelsInput.checked = value;
   };
 
+  const paper = new Paper((sheet) => {
+    scene.setPaper(sheet);
+    plate.setPaper(sheet !== null);
+  });
+
   const setDepth = (km) => {
     state.depthMin = km;
     depthInput.value = String(Math.round(km));
@@ -244,6 +250,7 @@ function wireControls(scene) {
         "=": () => scene.orbit.zoomBy(0.88),
         "-": () => scene.orbit.zoomBy(1.14),
         l: () => setLabels(!state.labels),
+        b: () => paper.toggle(),
       };
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
       if (key in modes) {
@@ -275,6 +282,7 @@ function wireControls(scene) {
   setLabels(state.labels);
 
   return () => {
+    paper.dispose();
     pauseButton.removeEventListener("click", handlers.pause);
     resetButton.removeEventListener("click", handlers.reset);
     recallButton.removeEventListener("click", handlers.recall);

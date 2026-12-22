@@ -22,6 +22,8 @@ export class FaultField {
         uHasHover: { value: 0 },
         uCameraZ: { value: 94 },
         uWaves: { value: defaultWaves },
+        uPaper: { value: 0 },
+        uSheet: { value: new THREE.Color() },
       },
     });
 

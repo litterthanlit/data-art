@@ -20,6 +20,7 @@ uniform float uPixelRatio;
 uniform float uViewScale;    // viewport height / 900
 uniform vec2 uViewport;      // in device pixels
 uniform float uCameraZ;
+uniform float uPaper;        // 0 = light in the dark, 1 = ink on paper
 
 attribute vec3 aGalaxyNext;
 attribute vec3 aClimb;
@@ -106,17 +107,23 @@ void main() {
   lit *= mix(1.0, mix(0.3, 2.6, held), uHasHover);
   float depth = mix(1.0, 0.34, smoothstep(uCameraZ - 32.0, uCameraZ + 40.0, -mv.z));
 
-  vLight = ramp(value) * lit * depth;
-  vLight += vec3(0.55, 0.76, 1.0) * rain * 0.55 * lit * depth;
-  vLight += vec3(1.0, 0.82, 0.58) * trail * 1.3;
+  vec3 light = ramp(value) * lit * depth;
+  light += vec3(0.55, 0.76, 1.0) * rain * 0.55 * lit * depth;
+  light += vec3(1.0, 0.82, 0.58) * trail * 1.3;
+  vec3 ink = mix(ramp(value), vec3(0.02, 0.09, 0.5), rain * 0.5);
+  ink = mix(ink, vec3(0.01, 0.008, 0.006), trail * 0.85);
+  vLight = mix(light, ink, uPaper);
   // A streak spreads the same light over more pixels, and a grain under a pixel holds less of it.
   float spread = shown / (shown + streak * 0.55);
   vAlpha = away * mix(0.85, 0.3, dust) * min(1.0, width / shown) * spread * mix(1.0, 0.45, uWindowed * (1.0 - inYear));
+  float laid = vAlpha * min(1.0, max(lit * sqrt(depth), trail));  // where light would dim, ink thins
+  vAlpha = mix(vAlpha, laid * (2.0 - laid), uPaper);
 }
 `;
 
 export const fragmentShader = /* glsl */ `
 uniform float uVeil;  // 0 = pure light that adds up to white, 1 = pigment that covers what is behind it
+uniform float uPaper;
 
 varying vec3 vLight;
 varying float vAlpha;
@@ -131,6 +138,8 @@ void main() {
   float grain = 1.0 - smoothstep(0.35, 1.0, d);
   if (grain <= 0.0) discard;
   float alpha = grain * vAlpha;
-  gl_FragColor = vec4(vLight * alpha, alpha * uVeil);
+  vec3 color = linearToOutputTexel(vec4(vLight, 1.0)).rgb;
+  color = mix(color, sqrt(color), uPaper);  // two layers of ink make its full colour, more go deeper
+  gl_FragColor = vec4(color * alpha, alpha * uVeil);
 }
 `;

@@ -13,6 +13,11 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23030307'/%3E%3Cpolygon points='16,5 25,17 16,27 7,17' fill='%23e38b52'/%3E%3C/svg%3E"
     />
     <title>Fault Memory</title>
+    <script>
+      try {
+        document.documentElement.toggleAttribute("data-paper", localStorage.getItem("paper") === "on");
+      } catch {}
+    </script>
   </head>
   <body>
     <main id="stage" aria-label="Fault Memory 3D artwork" aria-describedby="keys">
@@ -35,7 +40,7 @@
           <div><dt>Depth</dt><dd id="stat-depth">—</dd></div>
           <div><dt>Span</dt><dd id="stat-span">—</dd></div>
         </dl>
-        <div class="depth-legend" aria-label="Depth colour key: 0 km shallow crust in basalt slate to 700 km deep mantle in crimson and violet">
+        <div class="depth-legend" role="img" aria-label="Depth colour key: 0 km shallow crust in basalt slate to 700 km deep mantle in crimson and violet">
           <span class="depth-bar" aria-hidden="true"></span>
           <div class="depth-ticks" aria-hidden="true">
             <span>0 km crust</span>
@@ -82,7 +87,7 @@
         </div>
 
         <p class="about-copy">
-          Fifty-five years of global earthquakes hang in darkness with no map and no globe. Where oceanic plates dive beneath continents, the fractures trace <strong>Wadati–Benioff slabs</strong> plunging up to 701 km into Earth’s mantle.
+          Fifty-five years of global earthquakes hang in empty space with no map and no globe. Where oceanic plates dive beneath continents, the fractures trace <strong>Wadati–Benioff slabs</strong> plunging up to 701 km into Earth’s mantle.
         </p>
 
         <section class="about-section">
@@ -191,6 +196,12 @@
           <input id="labels" type="checkbox" role="switch" checked aria-keyshortcuts="L" />
           <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
           <span>Labels</span>
+        </label>
+
+        <label class="switch">
+          <input id="paper" type="checkbox" role="switch" aria-keyshortcuts="B" />
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          <span>Paper</span>
         </label>
 
         <span class="divider" aria-hidden="true"></span>

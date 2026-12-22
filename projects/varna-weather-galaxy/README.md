@@ -22,8 +22,9 @@ Eleven years of hourly weather over Varna, on the Black Sea, wound into one unbr
 - Drag to orbit, scroll or pinch to zoom.
 - The slider keeps one year lit. The menu above the legend changes what the colour shows.
 - **Sound** plays wind, rain and a low drone that follow the hour being read.
+- **Paper** draws the same thread in ink on white paper, and a saved still keeps the paper. The choice stays for the next visit.
 - The About panel lists the hottest, coldest, windiest, wettest and deepest-pressure days, and takes you to them.
-- Keys: `Space` pause, `R` reset, `1` to `4` views, `N` random day, `C` colour, `L` labels, `S` sound, `I` About, `H` quiet view, `P` save a still, arrows orbit, `+` and `-` zoom, `Esc` release.
+- Keys: `Space` pause, `R` reset, `1` to `4` views, `N` random day, `C` colour, `L` labels, `S` sound, `B` paper, `I` About, `H` quiet view, `P` save a still, arrows orbit, `+` and `-` zoom, `Esc` release.
 
 ## Run it
 
@@ -44,5 +45,5 @@ The [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historica
 ## How it is built
 
 - `src/weather/spiral.js` turns the record into the thread. It has no DOM or three.js, so `npm test` checks it in Node.
-- `src/scene/shaders.js` draws each hour as five grains of light (three on phones) and moves them on the GPU. Changing the colour, the year or the view uploads nothing.
+- `src/scene/shaders.js` draws each hour as five grains of light (three on phones) and moves them on the GPU. Changing the colour, the year or the view uploads nothing. On paper the grains multiply like layers of ink, so crossings deepen, and there is no bloom.
 - `src/scene/GalaxyScene.js` extends `shared/Sculpture.js`, which also runs Fault Memory, Resonant Archive and Latent Archive.

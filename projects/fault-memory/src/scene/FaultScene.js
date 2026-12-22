@@ -16,6 +16,8 @@ const AUTO_SEQUENCE = [
   ["mantle", 12],
 ];
 
+const NIGHT = 0x030307;
+
 export class FaultScene extends Sculpture {
   constructor({ stage, onHover, onSelect, onPhase, onFrame }) {
     // Direct hardware MSAA on the native swapchain for locked 60fps cinema sharpness.
@@ -26,7 +28,7 @@ export class FaultScene extends Sculpture {
     renderer.toneMappingExposure = 0.96;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x030307);
+    scene.background = new THREE.Color(NIGHT);
     const group = new THREE.Group();
     scene.add(group);
 
@@ -74,6 +76,13 @@ export class FaultScene extends Sculpture {
     curtains.uTremor.value = this.tremor;
     curtains.uOpacity.value = 1 - THREE.MathUtils.smoothstep(this.morph, 0.05, 0.48);
     this.slabs.object.visible = curtains.uOpacity.value > 0.01;
+  }
+
+  // `sheet` is the colour of the paper, or null for the dark.
+  setPaper(sheet) {
+    this.scene.background.set(sheet ?? NIGHT);
+    this.field.uniforms.uSheet.value.copy(this.scene.background);
+    for (const { uniforms } of [this.field, this.slabs]) uniforms.uPaper.value = sheet ? 1 : 0;
   }
 
   setDepthMin(depthKm) {

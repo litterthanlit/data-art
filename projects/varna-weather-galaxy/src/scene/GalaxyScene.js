@@ -23,12 +23,14 @@ const AUTO_SEQUENCE = [
 const READING = { pace: HOURS * 9, trail: HOURS * 9 }; // hours a second along the thread
 const HOLDING = { pace: 2, trail: 5 }; // and around one held day
 
+const NIGHT = 0x030308;
+
 export class GalaxyScene extends Sculpture {
   constructor({ stage, onHover, onSelect, onPhase, onFrame }) {
     const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: "high-performance" });
     renderer.toneMapping = THREE.NeutralToneMapping;
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x030308);
+    scene.background = new THREE.Color(NIGHT);
     const group = new THREE.Group();
     scene.add(group);
     const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
@@ -57,6 +59,7 @@ export class GalaxyScene extends Sculpture {
     });
     this.reader = 0; // the hour being read, which the light and the sound follow
     this.heldHour = 0;
+    this.sheet = null;
     group.add(this.field.object);
 
     this.composer = new EffectComposer(renderer);
@@ -116,8 +119,17 @@ export class GalaxyScene extends Sculpture {
     this.select(day);
   }
 
+  // `sheet` is the colour of the paper, or null for the dark.
+  setPaper(sheet) {
+    this.sheet = sheet;
+    this.scene.background.set(sheet ?? NIGHT);
+    this.field.setPaper(sheet !== null);
+  }
+
+  // Paper does not glow, so it needs no bloom.
   draw() {
-    this.composer.render();
+    if (this.sheet) super.draw();
+    else this.composer.render();
   }
 
   sized(ratio) {

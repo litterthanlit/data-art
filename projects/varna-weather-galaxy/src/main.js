@@ -2,6 +2,7 @@ import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import { Frame } from "../../../shared/Frame.js";
 import { Labels } from "../../../shared/Labels.js";
+import { Paper } from "../../../shared/Paper.js";
 import { HOURS, decodeRecord } from "../../../shared/weatherRecord.js";
 import "./styles.css";
 import { WeatherAudio } from "./audio/WeatherAudio.js";
@@ -18,7 +19,7 @@ const PHONE = matchMedia("(max-width: 700px)").matches;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const $ = (id) => document.getElementById(id);
 
-const state = { paused: false, mode: "auto", held: null, labels: true, sound: false, lens: "temperature" };
+const state = { paused: false, mode: "auto", held: null, labels: true, sound: false, lens: "temperature", paper: false };
 
 async function boot() {
   const record = await loadRecord();
@@ -163,11 +164,11 @@ function wireControls({ scene, frame, audio, plate }) {
     $("pause").setAttribute("aria-pressed", String(paused));
   };
   const setLens = (name) => {
-    const { ramp, range, unit } = LENSES[name];
+    const { ramp, ink, range, unit } = LENSES[name];
     state.lens = name;
     scene.field.setLens(name);
     $("lens").value = name;
-    $("legend-bar").style.background = `linear-gradient(90deg, ${ramp.join(", ")})`;
+    $("legend-bar").style.background = `linear-gradient(90deg, ${(state.paper ? ink : ramp).join(", ")})`;
     $("legend-low").textContent = formatNumber(range[0]);
     $("legend-high").textContent = `${formatNumber(range[1])} ${unit}`;
   };
@@ -187,6 +188,12 @@ function wireControls({ scene, frame, audio, plate }) {
     if (on) await audio.start();
     else audio.stop();
   };
+  const paper = new Paper((sheet) => {
+    state.paper = sheet !== null;
+    scene.setPaper(sheet);
+    plate.setPaper(state.paper);
+    setLens(state.lens);
+  });
   const nextLens = () => {
     const names = Object.keys(LENSES);
     setLens(names[(names.indexOf(state.lens) + 1) % names.length]);
@@ -225,6 +232,7 @@ function wireControls({ scene, frame, audio, plate }) {
     c: nextLens,
     l: () => setLabels(!state.labels),
     s: () => setSound(!state.sound),
+    b: () => paper.toggle(),
     Escape: () => scene.select(null),
     ArrowLeft: () => scene.orbit.nudge(0, -0.12),
     ArrowRight: () => scene.orbit.nudge(0, 0.12),
@@ -248,7 +256,6 @@ function wireControls({ scene, frame, audio, plate }) {
 
   setPaused(false);
   setMode("auto");
-  setLens(state.lens);
   setYear(null);
 }
 
