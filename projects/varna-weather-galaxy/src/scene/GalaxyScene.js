@@ -1,8 +1,5 @@
 import * as THREE from "three";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { Glow } from "../../../../shared/Glow.js";
 import { Sculpture } from "../../../../shared/Sculpture.js";
 import { HOURS } from "../../../../shared/weatherRecord.js";
 import { GalaxyField } from "./GalaxyField.js";
@@ -51,7 +48,6 @@ export class GalaxyScene extends Sculpture {
       orbit: { tilt: 0.72, tiltLimit: 1.5, spin: 0.03, near: 12 },
       fit: { fov: 45, portraitFov: 60, home: 88, radius: 36, far: 165 },
       sway: { rate: 0.09, amount: 0.05 },
-      maxRatio: 1.75,
       onHover,
       onSelect,
       onPhase,
@@ -61,12 +57,7 @@ export class GalaxyScene extends Sculpture {
     this.heldHour = 0;
     this.sheet = null;
     group.add(this.field.object);
-
-    this.composer = new EffectComposer(renderer);
-    this.composer.addPass(new RenderPass(scene, camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.4, 0.55, 0.62);
-    this.composer.addPass(this.bloom);
-    this.composer.addPass(new OutputPass());
+    this.glow = new Glow({ renderer, scene, camera, strength: 0.34, threshold: 0.4, reach: 1.15 });
   }
 
   load(record, grains) {
@@ -126,10 +117,10 @@ export class GalaxyScene extends Sculpture {
     this.field.setPaper(sheet !== null);
   }
 
-  // Paper does not glow, so it needs no bloom.
+  // Paper does not glow.
   draw() {
     if (this.sheet) super.draw();
-    else this.composer.render();
+    else this.glow.render();
   }
 
   sized(ratio) {
@@ -138,9 +129,7 @@ export class GalaxyScene extends Sculpture {
     u.uPixelRatio.value = ratio;
     u.uViewScale.value = height / 900;
     u.uViewport.value.set(width * ratio, height * ratio);
-    this.composer.setPixelRatio(ratio);
-    this.composer.setSize(width, height);
-    this.bloom.setSize(Math.round(width / 2), Math.round(height / 2));
+    this.glow.setSize(Math.round(width * ratio), Math.round(height * ratio));
   }
 
   setYear(hours) {
@@ -158,7 +147,7 @@ export class GalaxyScene extends Sculpture {
   }
 
   dispose() {
-    this.composer.dispose();
+    this.glow.dispose();
     super.dispose();
   }
 }
