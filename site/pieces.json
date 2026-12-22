@@ -3,7 +3,8 @@
     "slug": "inner-weather",
     "title": "Inner Weather",
     "summary": "A world you walk through. Eleven years of Black Sea wind stand as 4,018 painted figures on still water.",
-    "data": "Open-Meteo · 2015–2025"
+    "data": "Open-Meteo · 2015–2025",
+    "hidden": true
   },
   {
     "slug": "fault-memory",
