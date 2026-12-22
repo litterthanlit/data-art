@@ -168,7 +168,7 @@ void main() {
   float d = length(p);
   // A grain of two or three pixels cut round leaves gaps that read as a mesh. Small grains stay square.
   if (d > mix(0.71, 0.5, smoothstep(2.0, 5.0, vSize))) discard;
-  float core = smoothstep(0.5, 0.0, d);
+  float core = 1.0 - smoothstep(0.0, 0.5, d);
 
   // The cells are sRGB bytes. Decode them so the output pass does not encode them twice,
   // which washed every pigment toward white.
@@ -179,7 +179,7 @@ void main() {
 
   // Pigment is matter, not light: each grain is an opaque soft dome that darkens with distance.
   float dome = 0.55 + 0.45 * core;
-  float depthFade = mix(uDepthFloor, 1.0, smoothstep(uCameraZ + 46.0, uCameraZ - 30.0, vDepth));
+  float depthFade = mix(1.0, uDepthFloor, smoothstep(uCameraZ - 30.0, uCameraZ + 46.0, vDepth));
   float dim = mix(1.0, mix(0.35, 1.8, vGlow), uHasHover);
   gl_FragColor = vec4(color * dome * depthFade * uIntensity * vAlpha * dim, 1.0);
 }

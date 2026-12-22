@@ -104,7 +104,7 @@ void main() {
   float inYear = step(uWindow.x, hour) * step(hour, uWindow.y - 0.5);
   float lit = mix(1.0, mix(0.07, 1.25, inYear), uWindowed);
   lit *= mix(1.0, mix(0.3, 2.6, held), uHasHover);
-  float depth = mix(0.34, 1.0, smoothstep(uCameraZ + 40.0, uCameraZ - 32.0, -mv.z));
+  float depth = mix(1.0, 0.34, smoothstep(uCameraZ - 32.0, uCameraZ + 40.0, -mv.z));
 
   vLight = ramp(value) * lit * depth;
   vLight += vec3(0.55, 0.76, 1.0) * rain * 0.55 * lit * depth;

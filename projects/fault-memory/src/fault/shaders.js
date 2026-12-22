@@ -102,7 +102,7 @@ void main() {
       float dist = distance(aMantle, uWaves[i]);
       float waveR = mod(uTime * (6.5 + uTremor * 7.0) + float(i) * 9.3, 46.0);
       float ring = exp(-pow((dist - waveR) * 0.82, 2.0));
-      float atten = smoothstep(46.0, 6.0, waveR) * smoothstep(0.0, 2.5, waveR);
+      float atten = (1.0 - smoothstep(6.0, 46.0, waveR)) * smoothstep(0.0, 2.5, waveR);
       shock = max(shock, ring * atten);
     }
     shock *= (1.0 - smoothstep(0.2, 0.85, uMorph)) * waveStrength;
@@ -189,7 +189,7 @@ void main() {
   vec3 specTint = mix(vec3(0.72, 0.78, 0.88), vec3(0.95, 0.34, 0.16), smoothstep(0.08, 0.65, vDepthNorm));
   specTint = mix(specTint, vec3(0.75, 0.18, 0.45), smoothstep(0.65, 0.98, vDepthNorm));
 
-  vec3 lit = albedo * (0.09 + diffKey * 0.92 + diffRim * 0.24);
+  vec3 lit = albedo * (0.09 + (1.0 - VEIL) * 0.5 + diffKey * 0.92 + diffRim * 0.24);
   lit += albedo * magmaCol * diffMagma * (0.28 + vDepthNorm * 0.68);
   lit += specTint * specKey * (0.38 + vMagNorm * 0.32);
   lit += mix(vec3(0.42, 0.48, 0.62), vec3(0.88, 0.18, 0.14), smoothstep(0.1, 0.65, vDepthNorm)) * fresnel * (0.22 + vDepthNorm * 0.38);
@@ -212,7 +212,7 @@ void main() {
   }
 
   // Exponential subterranean atmospheric depth fog toward #030307 linear ground
-  float fog = smoothstep(uCameraZ + 52.0, uCameraZ - 32.0, dist);
+  float fog = 1.0 - smoothstep(uCameraZ - 32.0, uCameraZ + 52.0, dist);
   vec3 ground = vec3(0.0009, 0.0009, 0.0021);
   vec3 finalColor = mix(ground, lit * dim, clamp(fog * 0.88 + 0.12, 0.0, 1.0));
 
@@ -242,7 +242,7 @@ void main() {
       float dist = distance(position, uWaves[i]);
       float waveR = mod(uTime * (6.5 + uTremor * 7.0) + float(i) * 9.3, 46.0);
       float ring = exp(-pow((dist - waveR) * 0.65, 2.0));
-      float atten = smoothstep(46.0, 6.0, waveR) * smoothstep(0.0, 3.0, waveR);
+      float atten = (1.0 - smoothstep(6.0, 46.0, waveR)) * smoothstep(0.0, 3.0, waveR);
       shock = max(shock, ring * atten);
     }
     shock *= waveStrength;

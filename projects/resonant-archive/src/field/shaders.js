@@ -164,7 +164,7 @@ void main() {
   float ridge = sqrt(max(0.0, 1.0 - edge * edge));
   float keyLight = clamp(0.58 + 0.42 * (ridge * 0.85 - vAcross * 0.28), 0.25, 1.15);
   float sheen = pow(ridge, 7.0) * 0.34;
-  float tipSoft = smoothstep(0.0, 0.06, vAlong) * smoothstep(1.0, 0.94, vAlong);
+  float tipSoft = smoothstep(0.0, 0.06, vAlong) * (1.0 - smoothstep(0.94, 1.0, vAlong));
 
   // Travelling acoustic pulse along the hovered/held ribbon while Web Audio plays.
   float pulse = 0.0;
@@ -175,7 +175,7 @@ void main() {
 
   color = mix(color, vec3(1.0, 0.96, 0.88), vGlow * uHasHover * (0.28 + pulse * 0.65));
 
-  float depthFade = mix(uDepthFloor, 1.0, smoothstep(uCameraZ + 50.0, uCameraZ - 34.0, vDepth));
+  float depthFade = mix(1.0, uDepthFloor, smoothstep(uCameraZ - 34.0, uCameraZ + 50.0, vDepth));
   float dim = mix(1.0, mix(0.26, 1.7 + pulse * 0.7, vGlow), uHasHover);
   vec3 lit = (color * keyLight + vec3(sheen) * mix(color, vec3(1.0), 0.35)) * depthFade * uIntensity * vAlpha * dim;
   // Blend the final sub-pixel rim cleanly toward the concert-hall ground (#030307 linear).
