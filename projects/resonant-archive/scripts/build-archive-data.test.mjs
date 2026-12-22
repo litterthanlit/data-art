@@ -4,7 +4,7 @@ import { GRAINS, powderOf } from "../src/score/powder.js";
 import { formatDate, formatNote, splitTitle } from "../src/ui/readouts.js";
 import { sampleWorks } from "./build-archive-data.mjs";
 import { decodeScore, readable } from "./names.mjs";
-import { parseKern, parseKernDuration, parseKernNote, SEGMENTS } from "./parse-kern.mjs";
+import { nameKey, parseKern, parseKernDuration, parseKernNote, SEGMENTS } from "./parse-kern.mjs";
 
 const SAMPLE_CHORALE = `
 !!!COM: Bach, Johann Sebastian
@@ -162,6 +162,14 @@ test("the card splits off file numbers and never states a stand-in year", () => 
   assert.equal(formatDate({ date: "1885", composer: "Chinese Folk Tradition" }), "Undated");
   assert.equal(formatDate({ date: "1493", composer: "Pierre de la Rue" }), "c. 1493");
   assert.equal(formatDate({ date: "c. 1000–1300", composer: "Gregorian Tradition" }), "c. 1000–1300");
+});
+
+test("keys keep their name when a piece is chromatic, in the usual spelling", () => {
+  assert.equal(nameKey({ tonic: 9, isMinor: true }, "chromatic"), "A minor, chromatic");
+  assert.equal(nameKey({ tonic: 1, isMinor: true }, "minor"), "C♯ minor");
+  assert.equal(nameKey({ tonic: 1, isMinor: false }, "major"), "D♭ major");
+  assert.equal(nameKey({ tonic: 8, isMinor: true }, "minor", "a-"), "A♭ minor", "as the score writes it");
+  assert.equal(nameKey({ tonic: 7, isMinor: false }, "pentatonic", "c"), "G pentatonic", "the score's key was not the one found");
 });
 
 test("notes are named by letter and octave", () => {
