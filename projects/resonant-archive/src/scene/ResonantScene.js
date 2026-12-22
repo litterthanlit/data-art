@@ -10,6 +10,7 @@ const STATES = {
 };
 
 const SPIN = 0.032;
+const STEEPEST = 1.4; // radians the sculpture tips toward the viewer
 const REST = 6; // pixels a pointer may stray and still count as resting
 
 // Installation loop: seconds held in each memory before drifting onward.
@@ -44,7 +45,7 @@ export class ResonantScene extends Sculpture {
       sequence: AUTO_SEQUENCE,
       rest: "harmonic",
       easing: { morph: { rate: 0.68 }, overtone: { rate: 0.92, calm: 0.35 } },
-      orbit: { tilt: 0.16, tiltLimit: 1.1, spin: SPIN, near: 16 },
+      orbit: { tilt: 0.16, tiltLimit: STEEPEST, spin: SPIN, near: 16 },
       fit: { fov: 46, portraitFov: 62, home: 106, radius: 38, far: 165 },
       pickRadius: 20,
       onHover,
@@ -136,6 +137,12 @@ export class ResonantScene extends Sculpture {
 
   setPlayhead(value) {
     this.field.setPlayhead(value);
+  }
+
+  // A held score draws its tune where it lies, so even one at the very top is brought to the middle.
+  show(index, morph = this.states[this.target].morph) {
+    super.show(index, morph);
+    this.orbit.face(this.field.anchorOf(index, morph, this.scratch), STEEPEST);
   }
 
   // A resting pointer keeps its score though the threads drift under it, so the tune can be drawn to its end.

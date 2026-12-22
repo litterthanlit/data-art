@@ -264,11 +264,12 @@ function eraWindow(position) {
   return [at(center - ERA_SPAN), at(center + ERA_SPAN)];
 }
 
-// The sculpture centres itself above the controls, and on a phone above the card too.
+// The sculpture centres itself above the controls, and on a phone with a card out, between the title and the card.
 function makeRoom() {
   const card = document.getElementById("inspector");
-  const covers = phoneQuery.matches && !card.hidden;
-  activeScene?.setInset(covers ? window.innerHeight - card.getBoundingClientRect().top : frame.inset);
+  const between = phoneQuery.matches && !card.hidden;
+  const above = between && document.querySelector(".title").getBoundingClientRect().bottom;
+  activeScene?.setInset(between ? window.innerHeight - card.getBoundingClientRect().top - above : frame.inset);
 }
 
 function showWork(index, isHeld) {
