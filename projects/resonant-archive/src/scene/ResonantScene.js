@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { Glow, packColor } from "../../../../shared/Glow.js";
 import { Sculpture } from "../../../../shared/Sculpture.js";
 import { ResonantField } from "../field/ResonantField.js";
 
@@ -19,11 +18,10 @@ const AUTO_SEQUENCE = [
 
 export class ResonantScene extends Sculpture {
   constructor({ stage, onHover, onSelect, onPhase, onFrame }) {
-    const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: "high-performance" });
-    renderer.toneMapping = THREE.NeutralToneMapping;
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
 
     const scene = new THREE.Scene();
-    scene.background = packColor(new THREE.Color(0x030307));
+    scene.background = new THREE.Color(0x030307);
     const group = new THREE.Group();
     scene.add(group);
     const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 1000);
@@ -50,8 +48,8 @@ export class ResonantScene extends Sculpture {
       onFrame,
     });
     this.era = null;
+    this.fine = 0; // how far the chips may split, eased from 0 to 1
     group.add(this.field.object);
-    this.glow = new Glow({ renderer, scene, camera, strength: 0.5, threshold: 0.42, samples: 4, packed: true });
   }
 
   load(archive) {
@@ -59,21 +57,22 @@ export class ResonantScene extends Sculpture {
     this.field.load(archive);
   }
 
-  update() {
+  update(delta) {
     const u = this.field.uniforms;
     u.uTime.value = this.time;
     u.uMorph.value = this.morph;
     u.uOvertone.value = this.overtone;
+    // Small screens and slow machines keep the larger chips, which are half as many to draw.
+    const roomy = this.viewport.width >= 700 && this.pace.scale >= 0.7;
+    this.fine = THREE.MathUtils.damp(this.fine, roomy ? 1 : 0, 3, delta);
+    this.field.setSplit(this.fine * THREE.MathUtils.smoothstep(this.overtone, 0.02, 0.7));
     u.uCameraZ.value = this.camera.position.z;
     u.uViewScale.value = this.viewport.height / 900;
   }
 
   draw() {
-    this.glow.render();
-  }
-
-  sized(ratio) {
-    this.glow.setSize(Math.round(this.viewport.width * ratio), Math.round(this.viewport.height * ratio));
+    this.field.trace(this.renderer);
+    super.draw();
   }
 
   setEra(window) {
@@ -92,9 +91,5 @@ export class ResonantScene extends Sculpture {
   visible(index) {
     const year = this.archive.years[index];
     return !this.era || (year >= this.era[0] && year <= this.era[1]);
-  }
-  dispose() {
-    this.glow.dispose();
-    super.dispose();
   }
 }
