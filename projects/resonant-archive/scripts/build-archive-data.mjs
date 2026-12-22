@@ -10,6 +10,7 @@ import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { UMAP } from "umap-js";
+import { decodeScore } from "./names.mjs";
 import { parseKern, SEGMENTS } from "./parse-kern.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -292,7 +293,7 @@ async function loadOrBuildPool(refresh) {
 
     for (const filePath of files) {
       const relPath = relative(dir, filePath).replaceAll("\\", "/");
-      const raw = await readFile(filePath, "utf8");
+      const raw = decodeScore(await readFile(filePath));
       const defaults = corpusDefaults(corpus, relPath);
       const parsed = parseKern(raw, defaults);
       if (!parsed) continue;

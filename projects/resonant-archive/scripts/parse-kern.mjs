@@ -2,6 +2,8 @@
 // Extracts real pitch-class trajectories, Elaine Chew Spiral Array geometry,
 // Krumhansl–Schmuckler key estimation, harmonic pigments, and 16-bar chord voicings.
 
+import { readable } from "./names.mjs";
+
 export const SEGMENTS = 16;
 
 // Krumhansl–Kessler tonal hierarchy profiles (C major and C minor).
@@ -692,7 +694,7 @@ function firstPlausibleYear(text) {
 }
 
 function formatComposer(com, fallback) {
-  const raw = (com || fallback || "Traditional").replace(/\s+/g, " ").trim();
+  const raw = readable(com || fallback || "Traditional");
   if (!raw || /^anon/i.test(raw)) return fallback || "Anonymous";
   // "Bach, Johann Sebastian" → "Johann Sebastian Bach"
   if (raw.includes(",")) {
@@ -703,7 +705,7 @@ function formatComposer(com, fallback) {
 }
 
 function formatTitle(meta, fallback) {
-  let base = (meta.otlEn || meta.otl || fallback || "Untitled").replace(/\s+/g, " ").trim();
+  let base = readable(meta.otlEn || meta.otl || fallback || "Untitled");
   const letters = base.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/g, "");
   const uppers = letters.replace(/[^A-ZÀ-ÖØ-Þ]/g, "");
   if (letters.length >= 6 && uppers.length / letters.length > 0.82) {
