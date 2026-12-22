@@ -46,8 +46,10 @@ Outputs:
 
 ## Visual & acoustic mapping
 
-- One score → one thread, bent by the score's own path through the Spiral Array. A thread is a band of small matte chips, one for each of its 16 chords, and more voices make a wider band. In the Overtone, where threads stretch out, every chip splits in two. A note runs along each and lifts the chips it passes. A recalled score gathers its chips into one line
-- Depth comes from light and shade, with no highlights and no glow. `src/field/Threads.js` works out once a frame where every thread runs and how much sun reaches it, and keeps that in a texture. The chips only read it. On narrow screens and slow machines the chips stay whole, which is half as many to draw
+- One score → one trail of powder, bent by the score's own path through the Spiral Array. Each grain takes the colour of the harmony where it lies, and more voices make a wider trail. A note runs along each and lifts the grains it passes. A recalled score gathers its powder into one bright line
+- Depth comes from light and shade, with no highlights and no glow. `src/field/Threads.js` works out once a frame where every thread runs and how much sun reaches it, and keeps that in a texture. The grains only read it
+- The number of grains follows the number of pixels: one to two million on a laptop, about half that on phones and slow machines, and more when you come close. Fewer grains are drawn larger, so a trail keeps its body
+- `src/scene/Steady.js` mixes each frame with the ones before it, as film does. Without that, grains finer than a pixel flicker. The saved still averages eight frames
 - Filament colour comes strictly from harmony: champagne ivory & gold for tonic consonance, amber for diatonic movement, slate-indigo for minor and modal gravity, celadon for pentatonic openness, and terracotta copper for chromatic tension
 - **Canon** → nine centuries sorted by time and harmonic complexity, wound along the coil
 - **Harmonic** → continents of musical likeness with build-time named regions
