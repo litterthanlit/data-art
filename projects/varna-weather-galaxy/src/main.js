@@ -1,319 +1,278 @@
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
+import { Frame } from "../../../shared/Frame.js";
+import { Labels } from "../../../shared/Labels.js";
+import { HOURS, decodeRecord } from "../../../shared/weatherRecord.js";
 import "./styles.css";
-import { WeatherAudio } from "./weatherAudio.js";
-import { WeatherScene } from "./weatherScene.js";
+import { WeatherAudio } from "./audio/WeatherAudio.js";
+import { GalaxyScene } from "./scene/GalaxyScene.js";
+import { LENSES } from "./scene/lenses.js";
+import { DayPlate } from "./ui/DayPlate.js";
+import { archiveUrl, formatDate, formatDegrees, formatNumber, formatRain, formatShortDate, formatWind } from "./ui/readouts.js";
+import { FIRST_YEAR, YEARS, dateOf, extremeDays, hoursOfYear, seasonPlaces, summariseDays, yearPlaces } from "./weather/spiral.js";
 
-const DATA_URL = `${import.meta.env.BASE_URL}data/varna-weather-2015-2025.json`;
-const prefersReducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SLUG = "varna-weather-galaxy";
+const DATA_URL = `${import.meta.env.BASE_URL}data/varna-weather.bin`;
+const SOURCE_URL = "https://open-meteo.com/en/docs/historical-weather-api";
+const PHONE = matchMedia("(max-width: 700px)").matches;
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const $ = (id) => document.getElementById(id);
 
-document.body.classList.add("is-loading");
+const state = { paused: false, mode: "auto", held: null, labels: true, sound: false, lens: "temperature" };
 
-const elements = {
-  stage: document.getElementById("stage"),
-  intro: document.getElementById("intro"),
-  introCount: document.getElementById("introCount"),
-  interactionHint: document.getElementById("interactionHint"),
-  count: document.getElementById("count"),
-  focusReadout: document.getElementById("focusReadout"),
-  status: document.getElementById("status"),
-  drawer: document.getElementById("drawer"),
-  drawerToggle: document.getElementById("drawerToggle"),
-  drawerClose: document.getElementById("drawerClose"),
-  aboutToggle: document.getElementById("aboutToggle"),
-  curatorPanel: document.getElementById("curatorPanel"),
-  curatorClose: document.getElementById("curatorClose"),
-  modeNote: document.getElementById("modeNote"),
-  allYears: document.getElementById("allYears"),
-  yearRange: document.getElementById("yearRange"),
-  yearLabel: document.getElementById("yearLabel"),
-  timeRange: document.getElementById("timeRange"),
-  timeLabel: document.getElementById("timeLabel"),
-  audioToggle: document.getElementById("audioToggle"),
-  volumeRange: document.getElementById("volumeRange"),
-  volumeLabel: document.getElementById("volumeLabel"),
-  intensityRange: document.getElementById("intensityRange"),
-  intensityLabel: document.getElementById("intensityLabel"),
-  pause: document.getElementById("pause"),
-  reset: document.getElementById("reset"),
-  inspector: document.getElementById("inspector"),
-  inspectorDate: document.getElementById("inspectorDate"),
-  inspectHumidity: document.getElementById("inspectHumidity"),
-  inspectTemp: document.getElementById("inspectTemp"),
-  inspectRain: document.getElementById("inspectRain"),
-  inspectWind: document.getElementById("inspectWind"),
-  inspectPressure: document.getElementById("inspectPressure"),
-};
+async function boot() {
+  const record = await loadRecord();
+  const days = summariseDays(record);
+  const plate = new DayPlate($("plate-canvas"));
+  const audio = new WeatherAudio();
 
-const state = {
-  mode: "galaxy",
-  focus: "humidity",
-  allYears: true,
-  selectedYear: 2025,
-  timeProgress: 0,
-  audioEnabled: false,
-  intensity: 0.7,
-  selectedPoint: null,
-};
+  const showDay = (day) => {
+    $("inspector").hidden = day === null;
+    $("hint").hidden = day !== null;
+    if (day === null) return;
+    const held = state.held === day;
+    $("inspector").classList.toggle("is-held", held);
+    $("day-held").hidden = !held;
+    const { low, high, wind, windFrom, rain, humidity, pressure } = days[day];
+    $("day-title").textContent = formatDate(dateOf(day));
+    $("day-air").textContent = `${formatDegrees(low)} to ${formatDegrees(high)}`;
+    $("day-wind").textContent = formatWind(wind, windFrom);
+    $("day-rain").textContent = formatRain(rain);
+    $("day-humidity").textContent = `${Math.round(humidity)} %`;
+    $("day-pressure").textContent = `${Math.round(pressure)} hPa`;
+    $("day-link").href = archiveUrl(dateOf(day));
+    plate.show(record, day);
+  };
 
-const modeNotes = {
-  galaxy: "Complete atmospheric field",
-  storm: "Rain sparks, wind streaks, low thunder",
-  seasons: "Annual rings and seasonal color",
-  heat: "Temperature-weighted glow",
-  wind: "Directional bends and gusts",
-};
-
-const audio = new WeatherAudio();
-const scene = new WeatherScene({
-  stage: elements.stage,
-  onSelect: (reading) => {
-    state.selectedPoint = reading;
-    updateInspector(reading);
-  },
-  onFrame: (reading, sceneState) => {
-    audio.update(state.selectedPoint ?? reading, sceneState);
-  },
-});
-
-function titleCase(value) {
-  return value.slice(0, 1).toUpperCase() + value.slice(1);
-}
-
-function formatTime(time) {
-  if (!time) return "--";
-  const [date, hour] = time.split("T");
-  const [, month, day] = date.split("-");
-  return `${month}.${day} ${hour}`;
-}
-
-function formatDate(time) {
-  if (!time) return "Selected hour";
-  const [date, hour] = time.split("T");
-  return `${date} ${hour}`;
-}
-
-function setDrawer(open, closeCurator = true) {
-  elements.drawer.classList.toggle("is-open", open);
-  elements.drawerToggle.classList.toggle("is-hidden", open);
-  elements.drawerToggle.setAttribute("aria-expanded", String(open));
-  document.body.classList.toggle("has-open-drawer", open);
-  if (open && closeCurator) setCurator(false, false);
-}
-
-function setCurator(open, closeDrawer = true) {
-  elements.curatorPanel.classList.toggle("is-open", open);
-  elements.aboutToggle.classList.toggle("is-hidden", open);
-  elements.aboutToggle.setAttribute("aria-expanded", String(open));
-  document.body.classList.toggle("has-open-curator", open);
-  if (open && closeDrawer) setDrawer(false, false);
-}
-
-function setSegmentedValue(group, value) {
-  for (const button of group.querySelectorAll("button")) {
-    button.setAttribute("aria-pressed", String(button.dataset.value === value));
-  }
-}
-
-function updateReadouts() {
-  elements.focusReadout.textContent = state.focus.toUpperCase();
-  elements.yearLabel.textContent = state.allYears ? `ALL / ${state.selectedYear}` : String(state.selectedYear);
-  elements.timeLabel.textContent = formatTime(scene.currentReading()?.time);
-  elements.volumeLabel.textContent = `${elements.volumeRange.value}%`;
-  elements.intensityLabel.textContent = `${elements.intensityRange.value}%`;
-  elements.modeNote.textContent = modeNotes[state.mode] ?? modeNotes.galaxy;
-  document.body.dataset.mode = state.mode;
-}
-
-function applySceneState() {
-  scene.setState({
-    mode: state.mode,
-    focus: state.focus,
-    allYears: state.allYears,
-    selectedYear: state.selectedYear,
-    timeProgress: state.timeProgress,
-    intensity: state.intensity,
+  const scene = new GalaxyScene({
+    stage: $("stage"),
+    onHover: (day) => {
+      if (state.held === null) showDay(day);
+    },
+    onSelect: (day) => {
+      state.held = day;
+      showDay(day);
+      for (const button of $("about-moments").children) button.classList.toggle("is-active", Number(button.dataset.day) === day);
+    },
+    onPhase: (_, { label }) => {
+      [$("phase-name").textContent, $("phase").textContent] = label.split(" — ");
+    },
+    onFrame,
   });
-  updateReadouts();
-  updateInspector(scene.currentReading());
-}
+  const seasons = new Labels($("islands"), seasonPlaces(record), { detailZoom: 60, unit: " hours" });
+  const years = new Labels($("islands"), yearPlaces(record), { detailZoom: 60, unit: " hours" });
+  const frame = new Frame({
+    name: SLUG,
+    still: () => scene.still(),
+    onQuiet: (on) => {
+      scene.setHoverable(!on);
+      scene.setInset(frame.inset);
+    },
+  });
 
-function updateInspector(reading) {
-  if (!reading) return;
-  elements.inspector.classList.add("is-visible");
-  elements.inspectorDate.textContent = formatDate(reading.time);
-  elements.inspectHumidity.textContent = `${reading.humidity}%`;
-  elements.inspectTemp.textContent = `${reading.temperature}°C`;
-  elements.inspectRain.textContent = `${reading.rain} mm`;
-  elements.inspectWind.textContent = `${reading.windSpeed} km/h`;
-  elements.inspectPressure.textContent = `${reading.pressure} hPa`;
-}
-
-function updateStatus(data) {
-  const meanHumidity = Math.round(
-    data.hourly.humidity.reduce((sum, value) => sum + value, 0) / data.hourly.humidity.length
-  );
-  elements.status.textContent = `${meanHumidity}% mean humidity · ${data.meta.count.toLocaleString()} hours`;
-}
-
-function countTo(target, duration = 1650) {
-  if (prefersReducedMotion) {
-    elements.introCount.textContent = target.toLocaleString();
-    return Promise.resolve();
+  function onFrame({ zoom, cycle }) {
+    const { hour, morph, storm } = scene;
+    const blocked = [...frame.blocked()];
+    const calm = state.labels ? 1 - storm : 0;
+    placeReader(hour, blocked, state.held === null ? calm : 0);
+    seasons.update(scene, { presence: calm * (1 - smoothstep(0.05, 0.35, morph)), zoom, blocked });
+    years.update(scene, { presence: calm * smoothstep(0.65, 0.95, morph), zoom, blocked });
+    $("cycle-fill").style.transform = `scaleX(${cycle ?? 0})`;
+    if (state.held !== null) plate.setHour(scene.heldHour);
+    if (state.sound) audio.update(weatherAt(record, hour), storm);
   }
 
-  return new Promise((resolve) => {
-    const start = performance.now();
+  // The date of the hour being read, written beside its light.
+  function placeReader(hour, blocked, presence) {
+    const day = Math.floor(hour / HOURS);
+    const anchor = scene.field.anchorOf(day, scene.morph, scene.scratch);
+    const { x, y, w } = scene.project(anchor.x, anchor.y, anchor.z, { x: 0, y: 0, w: 0 });
+    const box = { x, y: y - 10, w: 100, h: 20 };
+    const hidden = w <= 0.1 || blocked.some((b) => box.x < b.x + b.w && box.x + box.w > b.x && box.y < b.y + b.h && box.y + box.h > b.y);
+    $("reader").style.opacity = hidden ? 0 : presence;
+    $("reader").textContent = formatShortDate(dateOf(day));
+    $("reader").style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    if (!hidden && presence > 0.1) blocked.push(box);
+  }
 
-    function frame(now) {
-      const progress = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      elements.introCount.textContent = Math.round(target * eased).toLocaleString();
-
-      if (progress < 1) {
-        requestAnimationFrame(frame);
-      } else {
-        resolve();
-      }
-    }
-
-    requestAnimationFrame(frame);
-  });
+  scene.load(record, PHONE ? 3 : 5);
+  scene.setReducedMotion(reducedMotion.matches);
+  scene.setInset(frame.inset);
+  fillFacts(record, days);
+  wireControls({ scene, frame, audio, plate });
+  scene.start();
+  $("loader").classList.add("is-done");
 }
 
-async function playOpening(count) {
-  elements.status.textContent = "Preparing field...";
-  await countTo(count);
-  document.body.classList.remove("is-loading");
-  document.body.classList.add("is-ready");
-  elements.intro.classList.add("is-complete");
-  elements.status.textContent = "Field ready";
-
-  setTimeout(() => {
-    elements.intro.hidden = true;
-  }, prefersReducedMotion ? 0 : 700);
-
-  setTimeout(() => {
-    elements.interactionHint.classList.add("is-faded");
-  }, prefersReducedMotion ? 1800 : 8500);
-}
-
-async function loadData() {
+async function loadRecord() {
   const response = await fetch(DATA_URL);
-  if (!response.ok) throw new Error(`Could not load local weather data (${response.status})`);
-  return response.json();
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return decodeRecord(await response.arrayBuffer());
 }
 
-for (const group of document.querySelectorAll(".segmented")) {
-  group.addEventListener("click", (event) => {
-    const button = event.target.closest("button");
+function fillFacts(record, days) {
+  const last = FIRST_YEAR + YEARS - 1;
+  $("stat-hours").textContent = record.count.toLocaleString("en-GB");
+  $("stat-days").textContent = days.length.toLocaleString("en-GB");
+  $("stat-span").textContent = `${FIRST_YEAR} – ${last}`;
+  $("about-catalog").textContent = `${record.count.toLocaleString("en-GB")} hourly readings, none missing`;
+  $("about-place").textContent = "43.21° N, 27.91° E";
+  $("about-source").href = SOURCE_URL;
+
+  $("about-moments").append(
+    ...extremeDays(days).map(({ name, day, key, unit }) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "moment";
+      button.dataset.day = day;
+      const parts = { "moment-name": name, "moment-value": `${formatNumber(days[day][key])} ${unit}`, "moment-date": formatShortDate(dateOf(day)) };
+      for (const [className, text] of Object.entries(parts)) {
+        const span = document.createElement("span");
+        span.className = className;
+        span.textContent = text;
+        button.append(span);
+      }
+      return button;
+    })
+  );
+  $("lens").append(...Object.entries(LENSES).map(([value, { name }]) => new Option(name, value)));
+}
+
+function wireControls({ scene, frame, audio, plate }) {
+  const modes = [...document.querySelectorAll('input[name="mode"]')];
+  const indicator = document.querySelector(".segmented-indicator");
+
+  const layOut = () => {
+    const checked = modes.find((input) => input.checked).parentElement;
+    indicator.style.width = `${checked.offsetWidth}px`;
+    indicator.style.transform = `translateX(${checked.offsetLeft}px)`;
+    scene.setInset(frame.inset);
+    plate.draw();
+  };
+  const setMode = (mode) => {
+    state.mode = mode;
+    for (const input of modes) input.checked = input.value === mode;
+    scene.setMode(mode);
+    layOut();
+  };
+  const setPaused = (paused) => {
+    state.paused = paused;
+    scene.setPaused(paused);
+    $("pause").setAttribute("aria-label", paused ? "Resume" : "Pause");
+    $("pause").setAttribute("aria-pressed", String(paused));
+  };
+  const setLens = (name) => {
+    const { ramp, range, unit } = LENSES[name];
+    state.lens = name;
+    scene.field.setLens(name);
+    $("lens").value = name;
+    $("legend-bar").style.background = `linear-gradient(90deg, ${ramp.join(", ")})`;
+    $("legend-low").textContent = formatNumber(range[0]);
+    $("legend-high").textContent = `${formatNumber(range[1])} ${unit}`;
+  };
+  const setYear = (year) => {
+    scene.setYear(year === null ? null : hoursOfYear(year));
+    if (year !== null) $("year").value = year;
+    $("year-label").textContent = year ?? "All years";
+    $("year-all").hidden = year === null;
+  };
+  const setLabels = (on) => {
+    state.labels = on;
+    $("labels").checked = on;
+  };
+  const setSound = async (on) => {
+    state.sound = on;
+    $("sound").checked = on;
+    if (on) await audio.start();
+    else audio.stop();
+  };
+  const nextLens = () => {
+    const names = Object.keys(LENSES);
+    setLens(names[(names.indexOf(state.lens) + 1) % names.length]);
+  };
+
+  $("pause").addEventListener("click", () => setPaused(!state.paused));
+  $("reset").addEventListener("click", () => scene.orbit.reset());
+  $("recall").addEventListener("click", () => scene.recall());
+  for (const input of modes) input.addEventListener("change", () => setMode(input.value));
+  $("lens").addEventListener("change", () => setLens($("lens").value));
+  $("year").addEventListener("input", () => setYear(Number($("year").value)));
+  $("year-all").addEventListener("click", () => setYear(null));
+  $("labels").addEventListener("change", () => setLabels($("labels").checked));
+  $("sound").addEventListener("change", () => setSound($("sound").checked));
+  $("about-moments").addEventListener("click", (event) => {
+    const button = event.target.closest(".moment");
     if (!button) return;
-    const value = button.dataset.value;
-    setSegmentedValue(group, value);
-
-    if (group.dataset.control === "mode") {
-      state.mode = value;
-      elements.status.textContent = modeNotes[value] ?? `${titleCase(value)} mode`;
-    }
-
-    if (group.dataset.control === "focus") {
-      state.focus = value;
-      elements.status.textContent = `${titleCase(value)} focus`;
-    }
-
-    applySceneState();
+    setYear(null);
+    if (state.mode === "storm" || scene.phase === "storm") setMode("galaxy");
+    scene.show(Number(button.dataset.day));
+    if (window.innerWidth <= 860) frame.setAbout(false);
   });
+  window.addEventListener("resize", layOut);
+  document.fonts.ready.then(layOut);
+  reducedMotion.addEventListener("change", () => scene.setReducedMotion(reducedMotion.matches));
+
+  const keys = {
+    " ": () => setPaused(!state.paused),
+    1: () => setMode("auto"),
+    2: () => setMode("galaxy"),
+    3: () => setMode("climb"),
+    4: () => setMode("storm"),
+    r: () => scene.orbit.reset(),
+    n: () => scene.recall(),
+    c: nextLens,
+    l: () => setLabels(!state.labels),
+    s: () => setSound(!state.sound),
+    Escape: () => scene.select(null),
+    ArrowLeft: () => scene.orbit.nudge(0, -0.12),
+    ArrowRight: () => scene.orbit.nudge(0, 0.12),
+    ArrowUp: () => scene.orbit.nudge(-0.1, 0),
+    ArrowDown: () => scene.orbit.nudge(0.1, 0),
+    "+": () => scene.orbit.zoomBy(0.88),
+    "=": () => scene.orbit.zoomBy(0.88),
+    "-": () => scene.orbit.zoomBy(1.14),
+  };
+  window.addEventListener("keydown", (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.target.closest?.("select")) return;
+    if (event.target.closest?.("input[type=range]") && event.key.startsWith("Arrow")) return;
+    if (event.key === " " && event.target.closest?.("button, input")) return;
+    if (frame.key(event)) return;
+    const act = keys[event.key.length === 1 ? event.key.toLowerCase() : event.key];
+    if (!act) return;
+    event.preventDefault();
+    act();
+  });
+
+  setPaused(false);
+  setMode("auto");
+  setLens(state.lens);
+  setYear(null);
 }
 
-elements.drawerToggle.addEventListener("click", () => setDrawer(true));
-elements.drawerClose.addEventListener("click", () => setDrawer(false));
-elements.aboutToggle.addEventListener("click", () => setCurator(true));
-elements.curatorClose.addEventListener("click", () => setCurator(false));
-
-elements.allYears.addEventListener("change", () => {
-  state.allYears = elements.allYears.checked;
-  applySceneState();
-});
-
-elements.yearRange.addEventListener("input", () => {
-  state.selectedYear = Number(elements.yearRange.value);
-  applySceneState();
-});
-
-elements.timeRange.addEventListener("input", () => {
-  state.timeProgress = Number(elements.timeRange.value) / 1000;
-  applySceneState();
-});
-
-elements.volumeRange.addEventListener("input", () => {
-  audio.setVolume(Number(elements.volumeRange.value) / 100);
-  updateReadouts();
-});
-
-elements.intensityRange.addEventListener("input", () => {
-  state.intensity = Number(elements.intensityRange.value) / 100;
-  audio.setIntensity(state.intensity);
-  applySceneState();
-});
-
-elements.audioToggle.addEventListener("click", async () => {
-  if (state.audioEnabled) {
-    audio.stop();
-    state.audioEnabled = false;
-    elements.audioToggle.textContent = "START WEATHER";
-    elements.audioToggle.classList.remove("is-active");
-    elements.status.textContent = "Weather audio stopped";
-    return;
-  }
-
-  try {
-    await audio.start();
-    audio.setVolume(Number(elements.volumeRange.value) / 100);
-    audio.setIntensity(state.intensity);
-    state.audioEnabled = true;
-    elements.audioToggle.textContent = "STOP WEATHER";
-    elements.audioToggle.classList.add("is-active");
-    elements.status.textContent = "Weather audio active";
-  } catch (error) {
-    console.error(error);
-    elements.status.textContent = "Weather audio could not start";
-  }
-});
-
-elements.pause.addEventListener("click", () => {
-  scene.setPaused(!scene.paused);
-  elements.pause.textContent = scene.paused ? "PLAY" : "PAUSE";
-});
-
-elements.reset.addEventListener("click", () => {
-  scene.resetView();
-  state.timeProgress = 0;
-  elements.timeRange.value = "0";
-  applySceneState();
-});
-
-addEventListener("keydown", (event) => {
-  if (event.key.toLowerCase() === "g") setDrawer(!elements.drawer.classList.contains("is-open"));
-  if (event.key === "Escape") {
-    setDrawer(false);
-    setCurator(false);
-  }
-});
-
-async function init() {
-  try {
-    const data = await loadData();
-    scene.setData(data);
-    elements.count.textContent = data.meta.count.toLocaleString();
-    updateStatus(data);
-    applySceneState();
-    await playOpening(data.meta.count);
-  } catch (error) {
-    console.error(error);
-    document.body.classList.remove("is-loading");
-    document.body.classList.add("is-ready");
-    elements.intro.classList.add("is-complete");
-    elements.count.textContent = "FAILED";
-    elements.status.textContent = "Could not load local weather archive.";
-  }
+// The hour's weather as shares of their ranges, for the sound.
+function weatherAt(record, hour) {
+  const i = Math.min(record.count - 1, Math.floor(hour));
+  return {
+    temperature: clamp01((record.temperature[i] / 10 + 14) / 50),
+    humidity: record.humidity[i] / 100,
+    wind: clamp01(record.windSpeed[i] / 600),
+    rain: clamp01(record.rain[i] / 50),
+  };
 }
 
-init();
+function smoothstep(from, to, x) {
+  const t = clamp01((x - from) / (to - from));
+  return t * t * (3 - 2 * t);
+}
+
+function clamp01(value) {
+  return Math.min(1, Math.max(0, value));
+}
+
+boot().catch((error) => {
+  console.error(error);
+  $("loader").classList.add("is-done");
+  $("status").hidden = false;
+  $("status").textContent = `The weather record did not load: ${error.message}`;
+});

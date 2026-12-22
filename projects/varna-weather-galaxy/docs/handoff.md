@@ -1,5 +1,7 @@
 # Varna Weather Galaxy Handoff
 
+> These are notes from the first version. The [README](../README.md) describes the piece as it is now.
+
 ## Project
 
 Interactive data visualization art piece inspired by Refik Anadol-style data sculptures.

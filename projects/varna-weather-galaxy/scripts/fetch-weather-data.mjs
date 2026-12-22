@@ -8,7 +8,7 @@ const LATITUDE = 43.2141;
 const LONGITUDE = 27.9147;
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const outPath = resolve(__dirname, "../public/data/varna-weather-2015-2025.json");
+const outPath = resolve(__dirname, "../data/varna-weather-2015-2025.json");
 
 const url =
   "https://archive-api.open-meteo.com/v1/archive" +

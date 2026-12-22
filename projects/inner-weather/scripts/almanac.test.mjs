@@ -1,17 +1,18 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { decodeRecord, encodeRecord } from "../../../shared/weatherRecord.js";
 import * as almanac from "../src/world/almanac.js";
 
 const file = await readFile(new URL("../public/data/inner-weather.bin", import.meta.url));
 const buffer = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength);
-const record = almanac.decodeRecord(buffer);
+const record = decodeRecord(buffer);
 const { days, path } = almanac.composeDays(record);
 
 function steady(speed, from) {
   const fill = (value) => Array(24).fill(value);
-  return almanac.decodeRecord(
-    almanac.encodeRecord({
+  return decodeRecord(
+    encodeRecord({
       temperature: fill(-3.4),
       pressure: fill(1012.5),
       windSpeed: fill(speed),
@@ -23,7 +24,7 @@ function steady(speed, from) {
 }
 
 test("the packed record keeps the source values", async () => {
-  const url = new URL("../../varna-weather-galaxy/public/data/varna-weather-2015-2025.json", import.meta.url);
+  const url = new URL("../../varna-weather-galaxy/data/varna-weather-2015-2025.json", import.meta.url);
   const { hourly } = JSON.parse(await readFile(url, "utf8"));
   assert.equal(record.count, hourly.time.length);
   for (let i = 0; i < record.count; i += 1) {
@@ -36,7 +37,7 @@ test("the packed record keeps the source values", async () => {
 });
 
 test("a truncated record is refused", () => {
-  assert.throws(() => almanac.decodeRecord(buffer.slice(0, -10)), /damaged/);
+  assert.throws(() => decodeRecord(buffer.slice(0, -10)), /damaged/);
 });
 
 test("every day can be found again from its place", () => {

@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { HEAT_LAYERS, STORM_LAYER } from "./pigments.js";
-import { HOURS, clamp, composeDays, dateOf, dayAt, dayIndexOf, daysAround, smoothstep, sunDirection, weatherAt } from "./almanac.js";
+import { clamp, composeDays, dateOf, dayAt, dayIndexOf, daysAround, smoothstep, sunDirection, weatherAt } from "./almanac.js";
 import { Pace } from "../../../../shared/Pace.js";
+import { HOURS } from "../../../../shared/weatherRecord.js";
 import { BLOWN_PERIOD, PERIOD } from "./shaders/common.js";
 import { splatterFragment, splatterVertex, strokeFragment, strokeVertex } from "./shaders/figure.js";
 import {

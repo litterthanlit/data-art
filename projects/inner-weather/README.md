@@ -65,7 +65,7 @@ Keep every window visible, because browsers stop drawing hidden ones. The window
 
 ## Data and pigments
 
-- `npm run data` packs the hourly record from `../varna-weather-galaxy/public/data/` into `public/data/inner-weather.bin` (942 KB). The source is the [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api).
+- `npm run data` packs the hourly record from `../varna-weather-galaxy/data/` into `public/data/inner-weather.bin` (942 KB). The source is the [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api).
 - `npm run pigments` downloads the paintings and cuts one 1024 px square from each into `public/pigments/`. It needs `sharp`: run `npm install --no-save sharp` first. `src/world/pigments.js` sets the paintings, their order and their crops.
 - `npm test` checks the packed record against its source, the geography, the wind paths, the sun and the resolution control.
 

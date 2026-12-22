@@ -2,10 +2,11 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { composeDays, dateOf, decodeRecord, encodeRecord } from "../src/world/almanac.js";
+import { decodeRecord, encodeRecord } from "../../../shared/weatherRecord.js";
+import { composeDays, dateOf } from "../src/world/almanac.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const source = resolve(here, "../../varna-weather-galaxy/public/data/varna-weather-2015-2025.json");
+const source = resolve(here, "../../varna-weather-galaxy/data/varna-weather-2015-2025.json");
 const out = resolve(here, "../public/data/inner-weather.bin");
 
 const { hourly } = JSON.parse(await readFile(source, "utf8"));

@@ -15,7 +15,7 @@ const LIFT_EASE = 5;
 //   easing    { target: { rate, calm } }, rate per second and the most it reaches with reduced motion
 //   sequence  [[state, seconds], ...] for Auto, and `rest`, the state Auto keeps with reduced motion
 //   field     { count, anchorOf(i, morph, out), setHover(i | null), uniforms }
-// and may override update(delta), draw(), sized(ratio), reachable() and visible(i).
+// and may override update(delta), draw(), sized(ratio), lean, reachable() and visible(i).
 export class Sculpture {
   constructor({ orbit, pickRadius = 18, sway = { rate: 0.1, amount: 0.05 }, maxRatio = 2, ...parts }) {
     Object.assign(this, parts, { pickRadius, sway, maxRatio });
@@ -117,12 +117,17 @@ export class Sculpture {
 
   pose() {
     const { group, camera, orbit, sway } = this;
-    group.rotation.x = orbit.x + Math.sin(this.time * sway.rate) * sway.amount;
+    group.rotation.x = orbit.x + this.lean + Math.sin(this.time * sway.rate) * sway.amount;
     group.rotation.y = orbit.y;
     group.updateMatrixWorld(true);
     camera.position.set(0, 0, orbit.distance);
     camera.updateMatrixWorld();
     this.clipMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(group.matrixWorld);
+  }
+
+  // Tilt added on top of the viewer's own, for a piece whose states want different angles.
+  get lean() {
+    return 0;
   }
 
   /* ----------------------------------------------------------- states */

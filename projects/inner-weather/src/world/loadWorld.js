@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { decodeRecord } from "./almanac.js";
+import { decodeRecord } from "../../../../shared/weatherRecord.js";
 import { PIGMENTS } from "./pigments.js";
 
 const BASE = import.meta.env.BASE_URL;
