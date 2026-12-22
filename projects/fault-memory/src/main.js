@@ -227,7 +227,7 @@ function wireControls(scene) {
     motion: () => scene.setReducedMotion(reducedMotionQuery.matches),
     key: (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.target.closest?.("input[type=range]") && event.key.startsWith("Arrow")) return;
+      if (event.target.closest?.("input[type=range], input[type=radio]") && event.key.startsWith("Arrow")) return;
       if (frame.key(event)) return;
       const modes = { 1: "auto", 2: "mantle", 3: "mechanics", 4: "tremor" };
       const actions = {
@@ -300,6 +300,7 @@ function showEvent(index) {
   }
 
   const ev = describeEvent(catalog, index);
+  inspector.setAttribute("aria-live", state.held === index ? "polite" : "off"); // hovering would never stop talking
   inspector.hidden = false;
   inspector.classList.toggle("is-held", state.held === index);
   document.getElementById("event-held").hidden = state.held !== index;

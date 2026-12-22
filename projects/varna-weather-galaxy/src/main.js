@@ -27,6 +27,7 @@ async function boot() {
   const audio = new WeatherAudio();
 
   const showDay = (day) => {
+    $("inspector").setAttribute("aria-live", state.held === null ? "off" : "polite"); // hovering would never stop talking
     $("inspector").hidden = day === null;
     $("hint").hidden = day !== null;
     if (day === null) return;
@@ -196,7 +197,8 @@ function wireControls({ scene, frame, audio, plate }) {
   $("recall").addEventListener("click", () => scene.recall());
   for (const input of modes) input.addEventListener("change", () => setMode(input.value));
   $("lens").addEventListener("change", () => setLens($("lens").value));
-  $("year").addEventListener("input", () => setYear(Number($("year").value)));
+  // A click on the resting thumb chooses its year too, though the value does not change.
+  for (const type of ["input", "click"]) $("year").addEventListener(type, () => setYear(Number($("year").value)));
   $("year-all").addEventListener("click", () => setYear(null));
   $("labels").addEventListener("change", () => setLabels($("labels").checked));
   $("sound").addEventListener("change", () => setSound($("sound").checked));
@@ -235,7 +237,7 @@ function wireControls({ scene, frame, audio, plate }) {
   window.addEventListener("keydown", (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.target.closest?.("select")) return;
-    if (event.target.closest?.("input[type=range]") && event.key.startsWith("Arrow")) return;
+    if (event.target.closest?.("input[type=range], input[type=radio]") && event.key.startsWith("Arrow")) return;
     if (event.key === " " && event.target.closest?.("button, input")) return;
     if (frame.key(event)) return;
     const act = keys[event.key.length === 1 ? event.key.toLowerCase() : event.key];

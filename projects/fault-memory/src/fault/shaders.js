@@ -101,7 +101,8 @@ void main() {
     for (int i = 0; i < 6; i++) {
       float dist = distance(aMantle, uWaves[i]);
       float waveR = mod(uTime * (6.5 + uTremor * 7.0) + float(i) * 9.3, 46.0);
-      float ring = exp(-pow((dist - waveR) * 0.82, 2.0));
+      float gap = (dist - waveR) * 0.82;
+      float ring = exp(-gap * gap);
       float atten = (1.0 - smoothstep(6.0, 46.0, waveR)) * smoothstep(0.0, 2.5, waveR);
       shock = max(shock, ring * atten);
     }
@@ -241,7 +242,8 @@ void main() {
     for (int i = 0; i < 6; i++) {
       float dist = distance(position, uWaves[i]);
       float waveR = mod(uTime * (6.5 + uTremor * 7.0) + float(i) * 9.3, 46.0);
-      float ring = exp(-pow((dist - waveR) * 0.65, 2.0));
+      float gap = (dist - waveR) * 0.65;
+      float ring = exp(-gap * gap);
       float atten = (1.0 - smoothstep(6.0, 46.0, waveR)) * smoothstep(0.0, 3.0, waveR);
       shock = max(shock, ring * atten);
     }

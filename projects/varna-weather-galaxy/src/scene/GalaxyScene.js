@@ -91,7 +91,10 @@ export class GalaxyScene extends Sculpture {
   read(delta) {
     if (this.paused) return;
     if (this.selected !== null) this.heldHour = (this.heldHour + delta * HOLDING.pace) % HOURS;
-    else if (!this.calm) this.reader = (this.reader + delta * READING.pace) % this.hours;
+    else if (!this.calm) {
+      const [first, end] = this.window ?? [0, this.hours];
+      this.reader = first + ((this.reader - first + delta * READING.pace) % (end - first));
+    }
   }
 
   select(day) {

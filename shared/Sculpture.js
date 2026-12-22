@@ -64,7 +64,7 @@ export class Sculpture {
       },
       onTap: (point) => {
         this.pointer = point;
-        this.select(this.pick());
+        if (this.hoverable) this.select(this.pick());
       },
     });
   }

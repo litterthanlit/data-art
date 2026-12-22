@@ -188,7 +188,7 @@ function wireControls(scene) {
     motion: () => scene.setReducedMotion(reducedMotionQuery.matches),
     key: (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.target.closest?.("input[type=range]") && event.key.startsWith("Arrow")) return;
+      if (event.target.closest?.("input[type=range], input[type=radio]") && event.key.startsWith("Arrow")) return;
       if (frame.key(event)) return;
       const modes = { 1: "auto", 2: "canon", 3: "harmonic", 4: "overtone" };
       const actions = {
@@ -222,6 +222,7 @@ function wireControls(scene) {
   recallButton.addEventListener("click", handlers.recall);
   modeInputs.forEach((input) => input.addEventListener("change", handlers.mode));
   eraInput.addEventListener("input", handlers.era);
+  eraInput.addEventListener("click", handlers.era); // choosing where the thumb already rests is a choice too
   eraAll.addEventListener("click", handlers.eraAll);
   labelsInput.addEventListener("change", handlers.labels);
   soundInput.addEventListener("change", handlers.sound);
@@ -242,6 +243,7 @@ function wireControls(scene) {
     recallButton.removeEventListener("click", handlers.recall);
     modeInputs.forEach((input) => input.removeEventListener("change", handlers.mode));
     eraInput.removeEventListener("input", handlers.era);
+    eraInput.removeEventListener("click", handlers.era);
     eraAll.removeEventListener("click", handlers.eraAll);
     labelsInput.removeEventListener("change", handlers.labels);
     soundInput.removeEventListener("change", handlers.sound);
@@ -276,6 +278,7 @@ function showWork(index, isHeld) {
   }
 
   const work = describeWork(archive, index);
+  inspector.setAttribute("aria-live", state.held === index ? "polite" : "off"); // hovering would never stop talking
   inspector.hidden = false;
   inspector.classList.toggle("is-held", state.held === index);
   document.getElementById("work-held").hidden = state.held !== index;

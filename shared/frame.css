@@ -335,6 +335,13 @@ body.is-stirred .quiet-exit,
   justify-content: center;
 }
 
+/* A phone on its side has room for the title and the buttons under it, and little else. */
+@media (max-height: 420px) {
+  .title :is(.lead, .stats, .legend-ticks) {
+    display: none;
+  }
+}
+
 /* In a short window the details scroll rather than cover the controls. */
 aside.inspector {
   max-height: calc(100dvh - var(--gutter) * 2 - var(--dock-height, 60px) - 8px);

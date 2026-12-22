@@ -2,6 +2,8 @@
 // `scale` has changed.
 const WINDOW = 45; // frames in one judgement
 const SMOOTH = 0.024; // seconds
+const PATIENCE = 4; // seconds, after which a very slow machine is judged on the frames it managed
+const FEWEST = 9; // frames
 const LONGEST_WAIT = 240; // windows
 
 export class Pace {
@@ -10,6 +12,7 @@ export class Pace {
     this.least = least;
     this.scale = 1;
     this.frames = [];
+    this.watched = 0; // seconds in this judgement so far
     this.probe = null; // a deep cut on trial: { scale, pace } from before it
     this.raisedFrom = null;
     this.accepted = 0; // a slow pace that resolution cannot help, such as a 30 Hz projector
@@ -18,11 +21,14 @@ export class Pace {
   }
 
   sample(seconds) {
-    if (seconds > 0.25) return false; // a hidden tab or a loading hitch
+    if (seconds > 2) return false; // a hidden tab
     this.frames.push(seconds);
-    if (this.frames.length < WINDOW) return false;
-    const pace = this.frames.sort((a, b) => a - b)[WINDOW >> 1];
+    this.watched += seconds;
+    const { length } = this.frames;
+    if (length < WINDOW && (this.watched < PATIENCE || length < FEWEST)) return false;
+    const pace = this.frames.sort((a, b) => a - b)[length >> 1];
     this.frames.length = 0;
+    this.watched = 0;
     const before = this.scale;
     this.judge(pace);
     return this.scale !== before;

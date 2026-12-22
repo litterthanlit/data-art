@@ -42,3 +42,15 @@ test("resolution comes back after a burst of load", () => {
   run(pace, 6000, { fill: 0.006 });
   assert.equal(pace.scale, 1);
 });
+
+test("a machine that manages three frames a second is helped within seconds", () => {
+  const pace = new Pace();
+  for (let i = 0; i < 20; i += 1) pace.sample(0.3);
+  assert.ok(pace.scale < 1, `scale ${pace.scale}`);
+});
+
+test("one long hitch does not lower the resolution", () => {
+  const pace = new Pace();
+  for (let i = 0; i < 400; i += 1) pace.sample(i % 60 === 30 ? 1.2 : 1 / 60);
+  assert.equal(pace.scale, 1);
+});

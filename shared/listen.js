@@ -52,7 +52,10 @@ export function listen(canvas, orbit, { onPoint = () => {}, onTap = () => {} } =
   const up = (event) => {
     if (!fingers.delete(event.pointerId)) return;
     if (canvas.hasPointerCapture?.(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
-    if (press?.id === event.pointerId && !press.dragged && event.type === "pointerup") onTap(at(event));
+    if (event.type === "pointerup") {
+      onPoint(at(event));
+      if (press?.id === event.pointerId && !press.dragged) onTap(at(event));
+    }
     if (fingers.size === 0) {
       orbit.release(press ? (event.timeStamp - press.time) / 1000 : Infinity);
       press = null;

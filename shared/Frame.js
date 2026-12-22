@@ -51,14 +51,22 @@ export class Frame {
       if (!document.fullscreenElement) this.setQuiet(false);
     });
     on(document, "visibilitychange", () => this.keepAwake());
+    // A control chosen with a pointer gives the keyboard back to the artwork. One reached with Tab keeps it.
+    on(document, "pointerdown", () => (this.pointing = true));
+    on(document, "keydown", () => (this.pointing = false));
+    on(document, "change", ({ target }) => {
+      if (this.pointing && target.matches("select, input:not([type=range])")) target.blur();
+    });
   }
 
   // Answers true when it used the key.
   key(event) {
     const key = event.key.toLowerCase();
     if (key === "i") this.setAbout(!this.aboutOpen);
-    else if (key === "h") this.setQuiet(!this.quiet);
-    else if (key === "p") this.saveStill();
+    else if (key === "h") {
+      this.setQuiet(!this.quiet);
+      if (this.quiet) this.say("Press H to bring the controls back");
+    } else if (key === "p") this.saveStill();
     else if (key === "escape" && this.quiet) this.setQuiet(false);
     else if (key === "escape" && this.aboutOpen) this.setAbout(false);
     else return false;
@@ -77,15 +85,16 @@ export class Frame {
     if (on === this.quiet) return;
     this.quiet = on;
     if (on) this.setAbout(false);
+    const leaving = document.activeElement === this.exit;
     document.body.classList.toggle("is-quiet", on);
     this.exit.hidden = !on;
     if (on) {
       document.documentElement.requestFullscreen?.().catch(() => {});
       this.stir();
-      this.exit.focus();
+      document.activeElement?.blur();
     } else {
       if (document.fullscreenElement) document.exitFullscreen();
-      this.quietButton.focus();
+      if (leaving) this.quietButton.focus();
     }
     this.keepAwake();
     this.onQuiet(on);
