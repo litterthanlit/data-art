@@ -1,11 +1,8 @@
 import * as THREE from "three";
-import { chipShader, NODES, PER_ROW, REACH } from "./shaders.js";
+import { grainShader, NODES, PER_ROW, REACH } from "./shaders.js";
 import { SUN, Threads } from "./Threads.js";
 
-const CHIPS = 32; // two for each chord, once they have split
-const CHIP_SIZE = [0.5, 0.125];
-const CORNERS = [[-1, -0.7], [0.8, -1], [1, 0.7], [-0.8, 1]]; // cut a little askew
-const FACES = [0, 1, 2, 0, 2, 3];
+const MOST_GRAINS = 720; // on each thread
 const COIL_RISE = 54 / (5.5 * Math.PI * 2); // the Canon climbs 54 units in five and a half turns
 
 export class ResonantField {
@@ -21,14 +18,12 @@ export class ResonantField {
       uHasHover: 0,
       uYearWindow: new THREE.Vector2(-9999, 9999),
       uYearFade: 0,
-      uViewScale: 1,
-      uSplit: 0,
-      uChipSize: new THREE.Vector2(...CHIP_SIZE),
+      uGrain: 0,
+      uGrains: 1,
+      uPixels: 1,
+      uNudge: new THREE.Vector2(),
       uSun: SUN,
-      uIntensity: 0.95,
-      uChroma: 1.15,
       uCameraZ: 106,
-      uDepthFloor: 0.16,
       uPlayhead: -1,
       uCurve: null,
       uPigment: null,
@@ -39,13 +34,12 @@ export class ResonantField {
     });
     this.geometry = new THREE.InstancedBufferGeometry();
     this.material = new THREE.ShaderMaterial({
-      ...chipShader,
-      defines: { NODES, PER_ROW, CHIPS, REACH: REACH.toFixed(1) },
-      side: THREE.DoubleSide,
+      ...grainShader,
+      defines: { NODES, PER_ROW, REACH: REACH.toFixed(1) },
       blending: THREE.NoBlending,
       uniforms: this.uniforms,
     });
-    this.object = new THREE.Mesh(this.geometry, this.material);
+    this.object = new THREE.Points(this.geometry, this.material);
     this.object.frustumCulled = false;
     this.threads = null;
     this.seeds = new Float32Array(0);
@@ -110,25 +104,12 @@ export class ResonantField {
       }
     }
 
-    // One chip of every chord comes first, so the others are drawn only once they have split off.
-    const order = [...Array(CHIPS).keys()].sort((a, b) => (a % 2) - (b % 2) || a - b);
-    const corners = [];
-    const chips = [];
-    const indices = [];
-    order.forEach((chip, i) => {
-      const dice = [12.9898, 78.233, 37.719].map((step) => fract(Math.sin((chip + 1) * step) * 43758.5453));
-      for (const corner of CORNERS) {
-        corners.push(...corner);
-        chips.push(chip, ...dice);
-      }
-      indices.push(...FACES.map((corner) => i * CORNERS.length + corner));
-    });
+    const dice = new Float32Array(MOST_GRAINS * 4);
+    for (let i = 0; i < dice.length; i += 1) dice[i] = fract(Math.sin(i * 12.9898 + 4.137) * 43758.5453);
 
     const { geometry, uniforms } = this;
-    geometry.setAttribute("aCorner", new THREE.Float32BufferAttribute(corners, 2));
-    geometry.setAttribute("aChip", new THREE.Float32BufferAttribute(chips, 4));
+    geometry.setAttribute("aDice", new THREE.BufferAttribute(dice, 4));
     geometry.setAttribute("aMeta", new THREE.InstancedBufferAttribute(aMeta, 3));
-    geometry.setIndex(indices);
     geometry.instanceCount = count;
     uniforms.uCurve.value = dataTexture(curves, width, height, THREE.HalfFloatType);
     uniforms.uPigment.value = dataTexture(pigments, width, height, THREE.UnsignedByteType);
@@ -148,11 +129,13 @@ export class ResonantField {
     this.threads?.trace(renderer, this.object.matrixWorld);
   }
 
-  // 0 gives each chord one large chip, and 1 two smaller ones.
-  setSplit(amount) {
-    const split = amount > 0.01;
-    this.uniforms.uSplit.value = split ? amount : 0;
-    this.geometry.setDrawRange(0, (CHIPS * FACES.length) / (split ? 1 : 2));
+  // Fewer grains are larger, so a thread keeps its body. `near` falls from 1 as you come close, where grains that
+  // grew as fast as the picture would turn from dust into beads.
+  setGrains(count, near) {
+    const grains = Math.min(MOST_GRAINS, count);
+    this.geometry.setDrawRange(0, Math.round(grains));
+    this.uniforms.uGrains.value = grains;
+    this.uniforms.uGrain.value = 0.038 * (240 / grains) ** 0.35 * near ** 0.62;
   }
 
   anchorOf(work, morph, target) {

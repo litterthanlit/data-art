@@ -82,7 +82,7 @@ void main() {
   }
   vec3 p = mix(coil, current, morph);
 
-  // Chips lie flat on the body their threads make together: round the coil, or round the whole.
+  // Threads lie flat on the body their threads make together: round the coil, or round the whole.
   vec3 face = normalize(mix(vec3(canon.x, 8.0, canon.z), p + vec3(0.0, 6.0, 0.0), morph) + 1e-3);
 
   // Between the two shapes the threads lift and arc.
@@ -100,7 +100,7 @@ void main() {
   p += vec3(sin(p.y * 0.06 + breath), cos(p.z * 0.06 + breath * 0.85), sin(p.x * 0.06 - breath * 0.7)) * 0.3;
 
   oPlace = uvec4(pack3(p / REACH), 0u);
-  // Light settles over a few frames, or chips would blink as thin threads cross the sun.
+  // Light settles over a few frames, or powder would blink as thin threads cross the sun.
   float lit = mix(float(texelFetch(uBefore, texel, 0).w), sun(p, seed) * 65535.0, uSettle);
   oFace = uvec4(pack3(face), uint(lit + 0.5));
 }
@@ -129,61 +129,62 @@ void main() {
   fragmentShader: "void main() { gl_FragColor = vec4(1.0); }",
 };
 
-// A thread is a band of matte chips, one to each of its chords. As the threads stretch into the Overtone each
-// chip splits in two, so the band stays whole. Light falls on a chip as a whole, so all of
-// it is worked out here and the pixels only fill in.
-export const chipShader = {
+// A thread is a trail of loose powder, thick along its heart and thinning outward. Each grain has one colour and
+// one light, so both are worked out here and the pixels only make it round.
+export const grainShader = {
   vertexShader: /* glsl */ `
 uniform highp usampler2D uFaces;
 uniform sampler2D uPigment;  // one texel per node: the colour of its harmony
 uniform vec3 uSun;
-uniform vec2 uChipSize;      // half its length and half its width in world units
-uniform float uSplit;        // 0 = one chip to a chord, 1 = two
 uniform float uTime;
 uniform float uHover;
 uniform float uHasHover;
 uniform vec2 uYearWindow;    // visible year range
 uniform float uYearFade;     // 0 = show all eras
-uniform float uViewScale;    // viewport height / 900
-uniform float uChroma;
-uniform float uIntensity;
 uniform float uCameraZ;
-uniform float uDepthFloor;
 uniform float uPlayhead;     // -1 when silent, 0..1 along the held thread while it plays
+uniform float uGrain;        // middling radius of a grain in world units
+uniform float uGrains;       // how many on each thread
+uniform float uPixels;       // height of the picture in pixels
+uniform vec2 uNudge;         // shift of the whole frame, for smooth edges
 
-attribute vec2 aCorner;
-attribute vec4 aChip;        // its number along the thread, and three dice
+attribute vec4 aDice;
 attribute vec3 aMeta;        // year, voices, seed
 
 flat varying vec3 vColor;
+flat varying float vRound;   // width in pixels
+flat varying float vForm;    // 1 = lit as a grain, 0 = flat
+flat varying vec4 vCut;      // two sides worn off the grain
 
 ${readNodes}
 
-// Khronos PBR Neutral, then sRGB: what the renderer would do for each pixel.
-vec3 toScreen(vec3 c) {
-  float low = min(c.r, min(c.g, c.b));
-  c -= low < 0.08 ? low - 6.25 * low * low : 0.04;
-  float peak = max(c.r, max(c.g, c.b));
-  if (peak > 0.76) {
-    float eased = 1.0 - 0.0576 / (peak - 0.52);
-    c = mix(c * eased / peak, vec3(eased), 1.0 - 1.0 / (0.15 * (peak - eased) + 1.0));
-  }
-  return mix(c * 12.92, 1.055 * pow(max(c, 0.0), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+// AgX by Troy Sobotka, fitted by Benjamin Wrensch, with a deeper toe. Bright colours fade out as they do on film.
+vec3 film(vec3 c) {
+  c = mat3(0.856627, 0.137319, 0.111898, 0.095121, 0.761242, 0.076799, 0.048252, 0.101439, 0.811302) * c;
+  c = clamp((log2(max(c, 1e-10)) + 12.47393) / 16.5, 0.0, 1.0);
+  vec3 c2 = c * c, c4 = c2 * c2;
+  c = 15.5 * c4 * c2 - 40.14 * c4 * c + 31.96 * c4 - 6.868 * c2 * c + 0.4298 * c2 + 0.1191 * c - 0.00232;
+  c = pow(max(c, 0.0), vec3(1.28));
+  c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.22);
+  return clamp(mat3(1.1271, -0.14133, -0.14133, -0.110607, 1.157824, -0.110607, -0.016494, -0.016494, 1.251936) * c, 0.0, 1.0);
+}
+
+// Turns an even die into one that lands mostly near 0 and now and then far out, up to 1 either way.
+float drift(float die, float power) {
+  float way = die * 2.0 - 1.0;
+  return sign(way) * pow(abs(way), power);
 }
 
 void main() {
-  float year = aMeta.x;
   float voices = clamp(aMeta.y, 1.0, 6.0);
   float seed = aMeta.z;
-  vec3 dice = fract(aChip.yzw + seed * vec3(113.1, 57.3, 191.7));
+  vec4 dice = fract(aDice + seed * vec4(113.1, 57.3, 191.7, 77.7));
+  vec4 more = fract(dice.wzxy * vec4(97.13, 61.7, 43.3, 131.9));
   float isHover = step(abs(float(gl_InstanceID) - uHover), 0.5);
   float held = isHover * uHasHover;
 
-  float half2 = mod(aChip.x, 2.0);
-  float share = 2.0 - uSplit;  // how much of its chord a chip covers
-  float grown = mix(1.0, uSplit, half2);
-  float slot = mix(aChip.x - half2 + 1.0, aChip.x + 0.5, uSplit);
-  float along = (slot + (dice.x - 0.5) * 0.96 * share) / float(CHIPS);
+  // Steps of the golden ratio spread any number of grains evenly along the thread.
+  float along = fract(float(gl_VertexID + 1) * 0.6180340 + seed * 7.31);
   float at = along * float(NODES - 1);
   int node = min(int(at), NODES - 2);
   at -= float(node);
@@ -197,54 +198,79 @@ void main() {
   vec3 side = normalize(cross(turn * (face.xyz * 2.0 - 1.0), tangent));
   vec3 normal = cross(tangent, side);
 
-  // A note runs along every thread at its own pace and lifts the chips it passes.
+  // A note runs along every thread at its own pace and lifts the powder it passes.
   float gap = (along - (fract(uTime * (0.05 + 0.05 * fract(seed * 57.31)) + seed * 7.0) * 1.6 - 0.3)) * 7.0;
   float note = max(0.0, 1.0 - gap * gap);
-  // More voices make a wider band. A recalled score gathers its chips into one line.
-  float loose = 1.0 - held;
-  mv.xyz += side * (dice.y - 0.5) * (1.3 + voices * 0.3) * loose;
-  mv.xyz += normal * ((dice.z - 0.5) * 1.4 * loose + note * 0.55);
-  normal = normalize(normal + side * (dice.x - 0.5) * 0.55 + tangent * (dice.z - 0.5) * 0.4);
-  side = normalize(cross(normal, tangent));
 
-  float least = -mv.z * 0.00085 / max(0.5, uViewScale);
-  vec2 size = uChipSize * sqrt(share);
-  float half_ = max(size.x * (0.7 + 0.6 * dice.z), least);
-  half_ = mix(half_, length(way) * float(NODES - 1) / float(CHIPS) * 1.05 * share, held);
-  float wide = max(size.y * (0.7 + 0.6 * dice.y) * (1.0 + held * 0.5), least);
-  vec3 toViewer = -normalize(mv.xyz);
-  float depth = mix(1.0, uDepthFloor, smoothstep(uCameraZ - 30.0, uCameraZ + 36.0, -mv.z));
-  mv.xyz += (tangent * aCorner.x * half_ + side * aCorner.y * wide) * grown;
+  // More voices make a wider trail, and its ends fray. A recalled score gathers its powder into one line.
+  float ends = along * 2.0 - 1.0;
+  float fray = 1.0 + 2.2 * ends * ends * ends * ends;
+  vec3 out_ = side * drift(dice.x, 6.5) + normal * drift(dice.y, 5.5);
+  vec3 loose = side * dot(out_, side) * (1.15 + voices * 0.25) * fray + normal * (dot(out_, normal) * 1.3 * fray + note * 0.5);
+  mv.xyz += (loose + tangent * (dice.w - 0.5) * 0.5) * (1.0 - held * 0.97);
+
+  // A lens in focus a little before the middle. What lies nearer or further scatters over the disc it would blur into.
+  float zoom = uCameraZ / 110.0;
+  float blur = max(0.0, abs(-mv.z / zoom - 96.0) - 8.0) * 0.011 * zoom * (1.0 - held);
+  float angle = more.x * 6.2831853;
+  mv.xy += vec2(cos(angle), sin(angle)) * sqrt(more.y) * blur;
 
   float inEra = mix(1.0,
-    smoothstep(uYearWindow.x - 18.0, uYearWindow.x, year) * (1.0 - smoothstep(uYearWindow.y, uYearWindow.y + 18.0, year)),
+    smoothstep(uYearWindow.x - 18.0, uYearWindow.x, aMeta.x) * (1.0 - smoothstep(uYearWindow.y, uYearWindow.y + 18.0, aMeta.x)),
     uYearFade);
   gl_Position = projectionMatrix * mv;
+  // Grains of the recalled line are as wide as the gaps between them, so it has no breaks.
+  float close = max(0.07, length(way) * float(NODES - 1) / uGrains * 0.8);
+  vForm = 1.0 - held;
+  vCut = (dice.yzwx * 2.0 - 1.0) * vForm;
+  vRound = mix(uGrain * exp((dice.z + more.z - 1.0) * 1.35), close, held) * projectionMatrix[1][1] * uPixels / gl_Position.w;
+  gl_PointSize = max(vRound, 1.0);
   // Works outside the era fall back as embers, and the recalled work comes to the front.
   gl_Position.z = mix(gl_Position.z, gl_Position.w * 0.999, (1.0 - inEra) * (1.0 - isHover));
   gl_Position.z = mix(gl_Position.z, -gl_Position.w * 0.999, isHover);
+  gl_Position.xy += uNudge * gl_Position.w;
 
-  vec3 color = texelFetch(uPigment, texelOf(node + int(at + 0.5)), 0).rgb;
-  color = max(vec3(0.0), mix(vec3(dot(color, vec3(0.2126, 0.7152, 0.0722))), color, uChroma)) * (0.74 + 0.5 * dice.z);
+  // Grains finer than a pixel melt into one tone, as dust does, and only the larger ones stand out. Left as they
+  // are, they would take turns in the pixel and flicker.
+  float apart = smoothstep(0.7, 1.9, vRound);
+
+  // Each thread has its own strength, so the sweep of it shows.
+  vec3 color = texelFetch(uPigment, texelOf(node + int(at + more.w)), 0).rgb;
+  color = max(vec3(0.0), mix(vec3(dot(color, vec3(0.2126, 0.7152, 0.0722))), color, 1.12));
+  color *= exp((more.x + more.w - 1.0) * 0.8 * apart + (fract(seed * 319.7) + fract(seed * 733.1) - 1.0) * 1.25);
   float pulse = uPlayhead < 0.0 ? 0.0 : isHover * exp(-(along - uPlayhead) * (along - uPlayhead) * 90.0);
-  color = mix(color, vec3(1.0, 0.96, 0.88), held * (0.28 + pulse * 0.65));
+  color = mix(color, vec3(1.0, 0.94, 0.84), held * (0.4 + pulse * 0.6));
 
-  // Matte: sun on the side that faces it, a little sky everywhere, and nothing that shines.
-  vec3 seen = normal * sign(dot(normal, toViewer));
-  float key = clamp(dot(seen, uSun) * 0.72 + 0.28, 0.0, 1.0);
-  float rim = pow(1.0 - abs(dot(seen, toViewer)), 3.0) * max(0.0, dot(normal, uSun) + 0.35);
-  vec3 light = vec3(1.0, 0.965, 0.9) * (key * key * 1.5 + rim * 0.5) * face.w;
-  light += vec3(0.8, 0.78, 0.86) * (0.16 + 0.06 * seen.y);
-  light = mix(light, vec3(1.0), held);
+  // Warm sun on the side that faces it and cool sky everywhere. Grains low in the trail lie in the shade of the rest.
+  float high = dot(out_, uSun) * mix(0.4, 1.0, apart);
+  float key = smoothstep(-0.12, 1.02, dot(normal, uSun) * 0.86 + clamp(high * 2.0, -0.2, 0.2));
+  float open = mix(0.42, 1.0, smoothstep(-0.7, 0.55, high));
+  vec3 light = vec3(1.0, 0.93, 0.82) * key * mix(0.55, 1.0, key) * 4.6 * face.w * face.w * open;
+  light += mix(vec3(0.14, 0.133, 0.14), vec3(0.224, 0.266, 0.35), normal.y * 0.5 + 0.5) * (0.35 + 0.65 * face.w) * mix(0.6, 1.0, open);
+  light *= mix(1.0, 0.5, smoothstep(uCameraZ - 24.0, uCameraZ + 40.0, -mv.z));
+  light = mix(light, vec3(2.6 + pulse * 16.0), held);
 
-  float dim = mix(1.0, mix(0.16, 1.1 + pulse, isHover), uHasHover) * mix(0.03, 1.0, inEra) * (1.0 + 0.35 * note);
-  vColor = toScreen(color * light * uIntensity * mix(depth, 1.0, held) * dim);
+  float dim = mix(1.0, mix(0.2, 1.0, isHover), uHasHover) * mix(0.04, 1.0, inEra) * (1.0 + 0.3 * note);
+  // A lone grain finer than a pixel lights only part of it.
+  dim *= mix(1.0, min(1.0, vRound * vRound), smoothstep(0.08, 0.4, length(out_)));
+  vColor = film(color * light * dim);
 }
 `,
   fragmentShader: /* glsl */ `
 flat varying vec3 vColor;
+flat varying float vRound;
+flat varying float vForm;
+flat varying vec4 vCut;
 void main() {
-  gl_FragColor = vec4(vColor, 1.0);
+  float shade = 1.0;
+  if (vRound > 2.2) {
+    vec2 at = gl_PointCoord * 2.0 - 1.0;
+    float rest = 1.0 - dot(at, at);
+    if (vRound > 4.0) rest -= max(0.0, dot(at, vCut.xy)) + max(0.0, dot(at, vCut.zw)); // dust is broken, not round
+    if (rest < 0.0) discard;
+    shade = mix(1.0, 0.72 + 0.4 * dot(vec3(at.x, -at.y, sqrt(rest)), vec3(-0.42, 0.62, 0.66)), vForm);
+  }
+  gl_FragColor = vec4(vColor * shade, 1.0);
 }
 `,
 };
