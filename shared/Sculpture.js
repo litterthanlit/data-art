@@ -4,6 +4,7 @@ import { listen } from "./listen.js";
 
 // The most pixels drawn for each step of the page. On a sharp screen more would double the work and hardly show.
 const FINEST = 1.5;
+const REST = 6; // pixels a pointer may stray and still count as resting
 const LOOK_AGAIN = 0.12; // seconds between looks under a pointer that rests while the sculpture turns
 const FOCUS_EASE = 9;
 const LIFT_EASE = 5;
@@ -38,6 +39,8 @@ export class Sculpture {
     this.selected = null;
     this.focus = 0;
     this.pointer = null;
+    this.rested = { x: 0, y: 0 }; // where the pointer was when it found its item
+    this.turning = 1; // 0 while an item is hovered or held, so it can be looked at
     this.hoverable = true;
     this.looked = Infinity;
     this.inset = 0;
@@ -98,7 +101,9 @@ export class Sculpture {
       }
     }
 
-    this.orbit.advance(delta, !this.paused && !this.calm);
+    const looking = this.hovered !== null || this.selected !== null;
+    this.turning += ((looking ? 0 : 1) - this.turning) * (1 - Math.exp(-delta * 4));
+    this.orbit.advance(delta, this.paused || this.calm ? 0 : this.turning);
     this.pose();
     const lift = this.lift + (this.inset / 2 - this.lift) * (this.calm ? 1 : 1 - Math.exp(-delta * LIFT_EASE));
     if (Math.abs(lift - this.lift) > 0.01) this.setLift(lift);
@@ -184,11 +189,21 @@ export class Sculpture {
 
   look() {
     this.looked = 0;
-    const index = this.pointer && this.hoverable && !this.orbit.held ? this.pick() : null;
+    const index = this.pointer && this.hoverable && !this.orbit.held ? (this.kept() ?? this.pick()) : null;
     if (index === this.hovered) return;
     this.hovered = index;
     this.canvas.style.cursor = index === null ? "" : "pointer";
     this.onHover(index);
+  }
+
+  // A resting pointer keeps its item though the sculpture moves under it. Otherwise the details change
+  // before anyone can read them.
+  kept() {
+    const { hovered, pointer, rested } = this;
+    const rests = Math.hypot(pointer.x - rested.x, pointer.y - rested.y) < REST;
+    if (rests && hovered !== null && this.reachable() && this.visible(hovered)) return hovered;
+    this.rested = { x: pointer.x, y: pointer.y };
+    return null;
   }
 
   setHoverable(value) {

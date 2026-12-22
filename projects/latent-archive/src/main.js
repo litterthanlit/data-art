@@ -292,11 +292,13 @@ function showWork(index) {
     } else {
       image.src = src;
     }
-  }, state.held === index ? 0 : 220);
+  }, state.held === index ? 0 : 120);
 }
 
 function setPlate(status) {
   document.getElementById("plate").dataset.state = status;
+  document.getElementById("plate-note").textContent =
+    status === "loading" ? "Fetching the picture" : "The picture did not arrive. These are its colours.";
 }
 
 function paintMosaic(index) {

@@ -87,7 +87,7 @@ export class Orbit {
     this.goal = this.home;
   }
 
-  // One frame. `spinning` lets the sculpture turn by itself.
+  // One frame. `spinning` is how much of its own turn the sculpture makes, 0 to 1.
   advance(seconds, spinning) {
     if (this.target) {
       const ease = this.instant ? 1 : 1 - Math.exp(-seconds * TURN_EASE);
@@ -97,7 +97,7 @@ export class Orbit {
     } else if (!this.held) {
       const slow = Math.exp(-seconds * FRICTION);
       this.x = this.clampTilt(this.x + this.velocity.x * seconds);
-      this.y += this.velocity.y * seconds + (spinning ? this.spin * seconds : 0);
+      this.y += this.velocity.y * seconds + this.spin * spinning * seconds;
       this.velocity.x *= slow;
       this.velocity.y *= slow;
     }

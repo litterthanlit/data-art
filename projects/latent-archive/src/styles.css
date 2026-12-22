@@ -347,7 +347,7 @@ input {
   animation: recall 1.6s ease-in-out infinite alternate;
 }
 
-.plate[data-state="loaded"] .mosaic {
+.plate:not([data-state="unavailable"]) .mosaic {
   opacity: 0.42;
 }
 
@@ -380,6 +380,18 @@ input {
 
 .plate[data-state="unavailable"] .plate-note {
   visibility: visible;
+}
+
+/* Said only when the wait is long enough to wonder about. */
+.plate[data-state="loading"] .plate-note {
+  visibility: visible;
+  animation: late 1s step-end;
+}
+
+@keyframes late {
+  from {
+    visibility: hidden;
+  }
 }
 
 .caption {
