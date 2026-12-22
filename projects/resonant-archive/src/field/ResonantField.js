@@ -1,34 +1,37 @@
 import * as THREE from "three";
 import { fragmentShader, vertexShader } from "./shaders.js";
 
-const SUBDIV = 17; // smooth spline nodes per filament (upsampled from 16 harmonic segments)
+const NODES = 19; // points along each thread, upsampled from its 16 segments
+const PER_ROW = 53; // threads in each row of the node textures
+const COIL_RISE = 54 / (5.5 * Math.PI * 2); // the Canon climbs 54 units in five and a half turns
 
 export class ResonantField {
   constructor() {
-    this.geometry = new THREE.BufferGeometry();
+    this.geometry = new THREE.InstancedBufferGeometry();
     this.material = new THREE.ShaderMaterial({
       vertexShader,
       fragmentShader,
-      transparent: false,
-      depthWrite: true,
-      depthTest: true,
+      defines: { NODES, PER_ROW },
       side: THREE.DoubleSide,
       blending: THREE.NoBlending,
       uniforms: {
         uTime: { value: 0 },
         uMorph: { value: 0 },
         uOvertone: { value: 0 },
-        uRibbonScale: { value: 2.75 },
-        uRibbonWidth: { value: 0.044 },
+        uRibbonScale: { value: 2.3 },
+        uRibbonWidth: { value: 0.05 },
         uHover: { value: -1 },
         uHasHover: { value: 0 },
         uYearWindow: { value: new THREE.Vector2(-9999, 9999) },
         uYearFade: { value: 0 },
         uViewScale: { value: 1 },
-        uIntensity: { value: 1.18 },
-        uChroma: { value: 1.44 },
+        uCoilRise: { value: COIL_RISE },
+        uCurve: { value: null },
+        uPigment: { value: null },
+        uIntensity: { value: 1.42 },
+        uChroma: { value: 1.5 },
         uCameraZ: { value: 106 },
-        uDepthFloor: { value: 0.30 },
+        uDepthFloor: { value: 0.12 },
         uPlayhead: { value: -1 },
       },
     });
@@ -40,166 +43,84 @@ export class ResonantField {
     this.archive = null;
   }
 
+  // Places are stored once per work. The nodes' curves and colours go in two textures, so the graphics
+  // card holds about a tenth of what a full set of vertices would take.
   load(archive) {
     const { count, segments, latent, canon, curve, colors, years, voices } = archive;
-    const vertsPerWork = SUBDIV * 2;
-    const totalVerts = count * vertsPerWork;
-    const trisPerWork = (SUBDIV - 1) * 2;
-    const indices = new Uint32Array(count * trisPerWork * 3);
-
-    const aLatent = new Float32Array(totalVerts * 3);
-    const aCanon = new Float32Array(totalVerts * 3);
-    const aCurve = new Float32Array(totalVerts * 3);
-    const aTangent = new Float32Array(totalVerts * 3);
-    const aColor = new Float32Array(totalVerts * 3);
-    const aAlong = new Float32Array(totalVerts);
-    const aSide = new Float32Array(totalVerts);
-    const aMeta = new Float32Array(totalVerts * 4);
+    const width = NODES * PER_ROW;
+    const height = Math.ceil(count / PER_ROW);
+    const curves = new Uint16Array(width * height * 4);
+    const pigments = new Uint8Array(width * height * 4);
+    const aMeta = new Float32Array(count * 3);
     const seeds = new Float32Array(count);
-
     const ctrl = new Float32Array(segments * 3);
     const smooth = new Float32Array(segments * 3);
-    const sampled = new Float32Array(SUBDIV * 3);
-    let idxOffset = 0;
 
     for (let work = 0; work < count; work += 1) {
       const seed = fract(Math.sin(work * 12.9898 + 78.233) * 43758.5453);
       seeds[work] = seed;
-      const lx = latent[work * 3];
-      const ly = latent[work * 3 + 1];
-      const lz = latent[work * 3 + 2];
-      const cx = canon[work * 3];
-      const cy = canon[work * 3 + 1];
-      const cz = canon[work * 3 + 2];
-      const year = years[work];
-      const voiceCount = voices[work];
+      aMeta.set([years[work], voices[work], seed], work * 3);
 
-      // 1. Read quantized Spiral Array control points and apply 3-pass Gaussian smoothing
-      //    so abrupt bar-to-bar jumps become graceful, flowing harmonic arcs.
-      for (let s = 0; s < segments; s += 1) {
-        const base = (work * segments + s) * 3;
-        ctrl[s * 3] = curve[base] / 127;
-        ctrl[s * 3 + 1] = curve[base + 1] / 127;
-        ctrl[s * 3 + 2] = curve[base + 2] / 127;
-      }
+      // Three passes of smoothing turn abrupt jumps from bar to bar into arcs.
+      for (let i = 0; i < segments * 3; i += 1) ctrl[i] = curve[work * segments * 3 + i] / 127;
       smoothCurve(ctrl, smooth, segments, 3);
 
-      // 2. Align each ribbon's base flow gently tangent to the Canon helix angle with subtle
-      //    organic roll, so ribbons weave like spun threads rather than random confetti.
-      const helixAngle = Math.atan2(cz, cx) + Math.PI * 0.5;
-      const yaw = helixAngle + (seed - 0.5) * 0.85;
+      // Each curve lies along the coil, with a little roll of its own.
+      const yaw = Math.atan2(canon[work * 3 + 2], canon[work * 3]) + Math.PI * 0.5 + (seed - 0.5) * 0.85;
       const pitch = (fract(seed * 13.37) - 0.5) * 0.55;
-      const cosY = Math.cos(yaw);
-      const sinY = Math.sin(yaw);
-      const cosP = Math.cos(pitch);
-      const sinP = Math.sin(pitch);
+      const [cosY, sinY, cosP, sinP] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
 
-      // 3. Catmull–Rom upsampling to SUBDIV silky spine nodes.
-      for (let i = 0; i < SUBDIV; i += 1) {
-        const u = (i / (SUBDIV - 1)) * (segments - 1);
+      const row = Math.floor(work / PER_ROW) * width + (work % PER_ROW) * NODES;
+      for (let i = 0; i < NODES; i += 1) {
+        const u = (i / (NODES - 1)) * (segments - 1);
         const seg = Math.min(segments - 2, Math.floor(u));
         const f = u - seg;
-        const p0 = Math.max(0, seg - 1) * 3;
-        const p1 = seg * 3;
-        const p2 = (seg + 1) * 3;
-        const p3 = Math.min(segments - 1, seg + 2) * 3;
+        const [x, y, z] = [0, 1, 2].map((axis) =>
+          catmull(
+            ctrl[Math.max(0, seg - 1) * 3 + axis],
+            ctrl[seg * 3 + axis],
+            ctrl[(seg + 1) * 3 + axis],
+            ctrl[Math.min(segments - 1, seg + 2) * 3 + axis],
+            f
+          )
+        );
+        const tilted = y * sinP + z * cosP;
+        const texel = (row + i) * 4;
+        curves[texel] = THREE.DataUtils.toHalfFloat(x * cosY + tilted * sinY);
+        curves[texel + 1] = THREE.DataUtils.toHalfFloat(y * cosP - z * sinP);
+        curves[texel + 2] = THREE.DataUtils.toHalfFloat(-x * sinY + tilted * cosY);
 
-        const rx0 = catmull(ctrl[p0], ctrl[p1], ctrl[p2], ctrl[p3], f);
-        const ry0 = catmull(ctrl[p0 + 1], ctrl[p1 + 1], ctrl[p2 + 1], ctrl[p3 + 1], f);
-        const rz0 = catmull(ctrl[p0 + 2], ctrl[p1 + 2], ctrl[p2 + 2], ctrl[p3 + 2], f);
-
-        const ry1 = ry0 * cosP - rz0 * sinP;
-        const rz1 = ry0 * sinP + rz0 * cosP;
-        sampled[i * 3] = rx0 * cosY + rz1 * sinY;
-        sampled[i * 3 + 1] = ry1;
-        sampled[i * 3 + 2] = -rx0 * sinY + rz1 * cosY;
-      }
-
-      const vBase = work * vertsPerWork;
-
-      for (let i = 0; i < SUBDIV; i += 1) {
-        const prev = Math.max(0, i - 1);
-        const next = Math.min(SUBDIV - 1, i + 1);
-        let tx = sampled[next * 3] - sampled[prev * 3];
-        let ty = sampled[next * 3 + 1] - sampled[prev * 3 + 1];
-        let tz = sampled[next * 3 + 2] - sampled[prev * 3 + 2];
-        const tLen = Math.hypot(tx, ty, tz) || 1;
-        tx /= tLen;
-        ty /= tLen;
-        tz /= tLen;
-
-        // Smoothly interpolate real harmonic sRGB pigments along the 16 score segments.
-        const u = (i / (SUBDIV - 1)) * (segments - 1);
-        const s0 = Math.min(segments - 1, Math.floor(u));
-        const s1 = Math.min(segments - 1, s0 + 1);
-        const frac = u - s0;
-        const c0 = (work * segments + s0) * 3;
-        const c1 = (work * segments + s1) * 3;
-        const r = (colors[c0] + (colors[c1] - colors[c0]) * frac) / 255;
-        const g = (colors[c0 + 1] + (colors[c1 + 1] - colors[c0 + 1]) * frac) / 255;
-        const b = (colors[c0 + 2] + (colors[c1 + 2] - colors[c0 + 2]) * frac) / 255;
-        const along = i / (SUBDIV - 1);
-
-        for (let edge = 0; edge < 2; edge += 1) {
-          const v = vBase + i * 2 + edge;
-          const v3 = v * 3;
-          const v4 = v * 4;
-
-          aLatent[v3] = lx;
-          aLatent[v3 + 1] = ly;
-          aLatent[v3 + 2] = lz;
-
-          aCanon[v3] = cx;
-          aCanon[v3 + 1] = cy;
-          aCanon[v3 + 2] = cz;
-
-          aCurve[v3] = sampled[i * 3];
-          aCurve[v3 + 1] = sampled[i * 3 + 1];
-          aCurve[v3 + 2] = sampled[i * 3 + 2];
-
-          aTangent[v3] = tx;
-          aTangent[v3 + 1] = ty;
-          aTangent[v3 + 2] = tz;
-
-          aColor[v3] = r;
-          aColor[v3 + 1] = g;
-          aColor[v3 + 2] = b;
-
-          aAlong[v] = along;
-          aSide[v] = edge === 0 ? -1 : 1;
-
-          aMeta[v4] = work;
-          aMeta[v4 + 1] = year;
-          aMeta[v4 + 2] = voiceCount;
-          aMeta[v4 + 3] = seed;
-        }
-
-        if (i < SUBDIV - 1) {
-          const a = vBase + i * 2;
-          const b = a + 1;
-          const c = a + 2;
-          const d = a + 3;
-          indices[idxOffset++] = a;
-          indices[idxOffset++] = b;
-          indices[idxOffset++] = c;
-          indices[idxOffset++] = b;
-          indices[idxOffset++] = d;
-          indices[idxOffset++] = c;
+        const from = (work * segments + seg) * 3;
+        for (let k = 0; k < 3; k += 1) {
+          pigments[texel + k] = Math.round(colors[from + k] + (colors[from + 3 + k] - colors[from + k]) * f);
         }
       }
     }
 
-    const latentAttr = new THREE.BufferAttribute(aLatent, 3);
-    this.geometry.setAttribute("position", latentAttr);
-    this.geometry.setAttribute("aLatent", latentAttr);
-    this.geometry.setAttribute("aCanon", new THREE.BufferAttribute(aCanon, 3));
-    this.geometry.setAttribute("aCurve", new THREE.BufferAttribute(aCurve, 3));
-    this.geometry.setAttribute("aTangent", new THREE.BufferAttribute(aTangent, 3));
-    this.geometry.setAttribute("aColor", new THREE.BufferAttribute(aColor, 3));
-    this.geometry.setAttribute("aAlong", new THREE.BufferAttribute(aAlong, 1));
-    this.geometry.setAttribute("aSide", new THREE.BufferAttribute(aSide, 1));
-    this.geometry.setAttribute("aMeta", new THREE.BufferAttribute(aMeta, 4));
-    this.geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+    const nodes = new Float32Array(NODES * 2);
+    const sides = new Float32Array(NODES * 2);
+    const tapers = new Float32Array(NODES * 2);
+    const indices = [];
+    for (let i = 0; i < NODES; i += 1) {
+      nodes.fill(i, i * 2, i * 2 + 2);
+      sides.set([-1, 1], i * 2);
+      tapers.fill(0.12 + 0.88 * Math.sin((i / (NODES - 1)) * Math.PI) ** 0.6, i * 2, i * 2 + 2);
+      const a = i * 2;
+      if (i < NODES - 1) indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+
+    const { geometry, uniforms } = this;
+    geometry.setAttribute("aNode", new THREE.BufferAttribute(nodes, 1));
+    geometry.setAttribute("aSide", new THREE.BufferAttribute(sides, 1));
+    geometry.setAttribute("aTaper", new THREE.BufferAttribute(tapers, 1));
+    geometry.setAttribute("aLatent", new THREE.InstancedBufferAttribute(latent, 3));
+    geometry.setAttribute("aCanon", new THREE.InstancedBufferAttribute(canon, 3));
+    geometry.setAttribute("aMeta", new THREE.InstancedBufferAttribute(aMeta, 3));
+    geometry.setIndex(indices);
+    geometry.instanceCount = count;
+    uniforms.uCurve.value = dataTexture(curves, width, height, THREE.HalfFloatType);
+    uniforms.uPigment.value = dataTexture(pigments, width, height, THREE.UnsignedByteType);
+    uniforms.uPigment.value.colorSpace = THREE.SRGBColorSpace;
 
     this.archive = archive;
     this.count = count;
@@ -232,9 +153,17 @@ export class ResonantField {
   }
 
   dispose() {
+    this.uniforms.uCurve.value?.dispose();
+    this.uniforms.uPigment.value?.dispose();
     this.geometry.dispose();
     this.material.dispose();
   }
+}
+
+function dataTexture(data, width, height, type) {
+  const texture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, type);
+  texture.needsUpdate = true;
+  return texture;
 }
 
 function smoothCurve(src, tmp, count, passes) {

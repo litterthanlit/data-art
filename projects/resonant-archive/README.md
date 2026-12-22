@@ -46,11 +46,11 @@ Outputs:
 
 ## Visual & acoustic mapping
 
-- One score → one continuous 17-node Catmull–Rom camera-facing acoustic filament with anisotropic silk-string lighting, `fwidth` sub-pixel edge anti-aliasing, analytic divergence-free harmonic currents, and direct hardware MSAA up to 2× Retina DPR (with automatic adaptive DPR on slower GPUs)
+- One score → one thread, bent by the score's own path through the Spiral Array and lit as hair is (Kajiya–Kay). A note of light runs along each. The threads are drawn as one instanced ribbon that reads its path and colour from textures, and `shared/Glow.js` lets the brightest spill light
 - Filament colour comes strictly from harmony: champagne ivory & gold for tonic consonance, amber for diatonic movement, slate-indigo for minor and modal gravity, celadon for pentatonic openness, and terracotta copper for chromatic tension
-- **Canon** → nine centuries sorted by time and harmonic complexity
+- **Canon** → nine centuries sorted by time and harmonic complexity, wound along the coil
 - **Harmonic** → continents of musical likeness with build-time named regions
-- **Overtone** → filaments vibrate with harmonic standing waves in a slow curl current
+- **Overtone** → threads grow long and sweep along a slow current (`shared/flow.js`), plucked by standing waves
 - **Sound** (muted by default, toggle via dock or `S`) → procedural Web Audio felt-piano & concert-hall reverb plays the hovered or held piece's real 16-bar harmonic reduction in sync with a luminous pulse travelling down the 3D filament
 
 ## Interaction

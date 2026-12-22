@@ -44,10 +44,11 @@ The latent cloud is named at build time. A voxel flood fill finds the separated 
 ## Visual mapping
 
 - One artwork → a 4×4 mosaic of its own colours, always facing the viewer
-- Pigment is opaque: each cell is drawn in its own colour, with depth, so dense regions stay coloured instead of adding up to white. Saturation is lifted by one fixed factor (`uChroma`, 1.6 in `src/dream/DreamField.js`); hue is never changed
+- Pigment is opaque: each cell is drawn in its own colour, with depth, so dense regions stay coloured instead of adding up to white. Saturation is lifted by one fixed factor (`uChroma`, 1.8 in `src/dream/DreamField.js`); hue is never changed
 - Archive state → the collection in chronological order
 - Latent state → nebulae of visual likeness
-- Dream state → curl-noise flow pulls each cell off its tile into rivers of paint
+- Dream state → a slow current pulls each cell off its tile and folds the works into veils of paint
+- Light → one lamp from above and to the left shapes the cloud, and now and then a grain catches it
 - Transitions → pigment lifts and arcs between memories
 - Era slider → shows about 8% of the collection around a point in time; the rest fades to embers
 

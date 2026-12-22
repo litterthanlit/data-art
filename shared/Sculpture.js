@@ -2,6 +2,8 @@ import { Orbit } from "./Orbit.js";
 import { Pace } from "./Pace.js";
 import { listen } from "./listen.js";
 
+// The most pixels drawn for each step of the page. On a sharp screen more would double the work and hardly show.
+const FINEST = 1.5;
 const LOOK_AGAIN = 0.12; // seconds between looks under a pointer that rests while the sculpture turns
 const FOCUS_EASE = 9;
 const LIFT_EASE = 5;
@@ -17,11 +19,11 @@ const LIFT_EASE = 5;
 //   field     { count, anchorOf(i, morph, out), setHover(i | null), uniforms }
 // and may override update(delta), draw(), sized(ratio), lean, reachable() and visible(i).
 export class Sculpture {
-  constructor({ orbit, pickRadius = 18, sway = { rate: 0.1, amount: 0.05 }, maxRatio = 2, ...parts }) {
-    Object.assign(this, parts, { pickRadius, sway, maxRatio });
+  constructor({ orbit, pickRadius = 18, sway = { rate: 0.1, amount: 0.05 }, ...parts }) {
+    Object.assign(this, parts, { pickRadius, sway });
     this.orbit = new Orbit(orbit);
     this.canvas = this.renderer.domElement;
-    this.ratio = Math.min(window.devicePixelRatio || 1, this.maxRatio);
+    this.ratio = Math.min(window.devicePixelRatio || 1, FINEST);
     this.pace = new Pace({ least: Math.min(1, Math.max(0.42, 0.8 / this.ratio)) });
     this.viewport = { width: 1, height: 1 };
     this.time = 0;

@@ -45,5 +45,5 @@ The [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historica
 ## How it is built
 
 - `src/weather/spiral.js` turns the record into the thread. It has no DOM or three.js, so `npm test` checks it in Node.
-- `src/scene/shaders.js` draws each hour as five grains of light (three on phones) and moves them on the GPU. Changing the colour, the year or the view uploads nothing. On paper the grains multiply like layers of ink, so crossings deepen, and there is no bloom.
+- `src/scene/shaders.js` draws each hour as five grains of light (three on phones) and moves them on the GPU. Changing the colour, the year or the view uploads nothing. On paper the grains multiply like layers of ink, so crossings deepen, and there is no glow.
 - `src/scene/GalaxyScene.js` extends `shared/Sculpture.js`, which also runs Fault Memory, Resonant Archive and Latent Archive.

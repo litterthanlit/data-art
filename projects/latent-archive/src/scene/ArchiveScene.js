@@ -1,8 +1,5 @@
 import * as THREE from "three";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { Glow, packColor } from "../../../../shared/Glow.js";
 import { Sculpture } from "../../../../shared/Sculpture.js";
 import { DreamField } from "../dream/DreamField.js";
 
@@ -28,7 +25,7 @@ export class ArchiveScene extends Sculpture {
     const scene = new THREE.Scene();
     // A scene background is converted to the working colour space on every render. A raw clear
     // colour is not, and came out as navy once the output pass encoded it.
-    scene.background = new THREE.Color(0x020206);
+    scene.background = packColor(new THREE.Color(0x020206));
     const group = new THREE.Group();
     scene.add(group);
     const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 1000);
@@ -51,7 +48,6 @@ export class ArchiveScene extends Sculpture {
       fit: { fov: 46, portraitFov: 62, home: 92, radius: 34, far: 150 },
       sway: { rate: 0.11, amount: 0.06 },
       pickRadius: 16,
-      maxRatio: 1.75,
       onHover,
       onSelect,
       onPhase,
@@ -60,12 +56,7 @@ export class ArchiveScene extends Sculpture {
     this.era = null;
     this.inverseQuat = new THREE.Quaternion();
     group.add(this.field.object);
-
-    this.composer = new EffectComposer(renderer);
-    this.composer.addPass(new RenderPass(scene, camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.35, 0.42, 0.8);
-    this.composer.addPass(this.bloom);
-    this.composer.addPass(new OutputPass());
+    this.glow = new Glow({ renderer, scene, camera, strength: 0.45, threshold: 0.55, packed: true });
   }
 
   load(archive) {
@@ -86,16 +77,14 @@ export class ArchiveScene extends Sculpture {
   }
 
   draw() {
-    this.composer.render();
+    this.glow.render();
   }
 
   sized(ratio) {
     const { width, height } = this.viewport;
     this.field.uniforms.uPixelRatio.value = ratio;
     this.field.uniforms.uViewScale.value = height / 900;
-    this.composer.setPixelRatio(ratio);
-    this.composer.setSize(width, height);
-    this.bloom.setSize(Math.round(width / 2), Math.round(height / 2));
+    this.glow.setSize(Math.round(width * ratio), Math.round(height * ratio));
   }
 
   setEra(window) {
@@ -119,7 +108,7 @@ export class ArchiveScene extends Sculpture {
   }
 
   dispose() {
-    this.composer.dispose();
+    this.glow.dispose();
     super.dispose();
   }
 }

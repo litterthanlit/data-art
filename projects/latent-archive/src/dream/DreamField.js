@@ -1,15 +1,15 @@
 import * as THREE from "three";
 import { fragmentShader, vertexShader } from "./shaders.js";
 
+const PER_ROW = 640; // cells of colour in each row of the pigment texture
+
 export class DreamField {
   constructor() {
-    this.geometry = new THREE.BufferGeometry();
+    this.geometry = new THREE.InstancedBufferGeometry();
     this.material = new THREE.ShaderMaterial({
       vertexShader,
       fragmentShader,
-      transparent: false,
-      depthWrite: true,
-      depthTest: true,
+      defines: { GRID: 4, PER_ROW },
       blending: THREE.NoBlending,
       uniforms: {
         uTime: { value: 0 },
@@ -23,10 +23,11 @@ export class DreamField {
         uHasHover: { value: 0 },
         uYearWindow: { value: new THREE.Vector2(-9999, 9999) },
         uYearFade: { value: 0 },
-        uIntensity: { value: 1.05 },
-        uChroma: { value: 1.6 },
+        uIntensity: { value: 1.16 },
+        uChroma: { value: 1.8 },
         uCameraZ: { value: 92 },
-        uDepthFloor: { value: 0.4 },
+        uDepthFloor: { value: 0.32 },
+        uPigment: { value: null },
         uRight: { value: new THREE.Vector3(1, 0, 0) },
         uUp: { value: new THREE.Vector3(0, 1, 0) },
       },
@@ -38,47 +39,35 @@ export class DreamField {
     this.count = 0;
   }
 
+  // Places are stored once per work, and the cells of colour in a texture.
   load(archive) {
     const { count, grid, cells, latent, helix, colors, years } = archive;
-    const total = count * cells;
-    const aLatent = new Float32Array(total * 3);
-    const aHelix = new Float32Array(total * 3);
-    const aCell = new Float32Array(total * 2);
-    const aColor = new Float32Array(total * 3);
-    const aYear = new Float32Array(total);
-    const aWork = new Float32Array(total);
-    const aSeed = new Float32Array(total);
+    const { geometry, material, uniforms } = this;
+    const aMeta = new Float32Array(count * 2);
     const seeds = new Float32Array(count);
-    const half = (grid - 1) / 2;
-
     for (let work = 0; work < count; work += 1) {
       const seed = fract(Math.sin(work * 12.9898 + 78.233) * 43758.5453);
       seeds[work] = seed;
-      for (let cell = 0; cell < cells; cell += 1) {
-        const v = work * cells + cell;
-        for (let axis = 0; axis < 3; axis += 1) {
-          aLatent[v * 3 + axis] = latent[work * 3 + axis];
-          aHelix[v * 3 + axis] = helix[work * 3 + axis];
-          aColor[v * 3 + axis] = colors[v * 3 + axis] / 255;
-        }
-        aCell[v * 2] = (cell % grid) - half;
-        aCell[v * 2 + 1] = half - Math.floor(cell / grid);
-        aYear[v] = years[work];
-        aWork[v] = work;
-        aSeed[v] = seed;
-      }
+      aMeta.set([years[work], seed], work * 2);
     }
 
-    // Same attribute object under both names → one GPU buffer; `position` sets the draw count.
-    const latentAttribute = new THREE.BufferAttribute(aLatent, 3);
-    this.geometry.setAttribute("position", latentAttribute);
-    this.geometry.setAttribute("aLatent", latentAttribute);
-    this.geometry.setAttribute("aHelix", new THREE.BufferAttribute(aHelix, 3));
-    this.geometry.setAttribute("aCell", new THREE.BufferAttribute(aCell, 2));
-    this.geometry.setAttribute("aColor", new THREE.BufferAttribute(aColor, 3));
-    this.geometry.setAttribute("aYear", new THREE.BufferAttribute(aYear, 1));
-    this.geometry.setAttribute("aWork", new THREE.BufferAttribute(aWork, 1));
-    this.geometry.setAttribute("aSeed", new THREE.BufferAttribute(aSeed, 1));
+    const height = Math.ceil((count * cells) / PER_ROW);
+    const pigment = new Uint8Array(PER_ROW * height * 4);
+    for (let i = 0; i < count * cells; i += 1) {
+      pigment[i * 4] = colors[i * 3];
+      pigment[i * 4 + 1] = colors[i * 3 + 1];
+      pigment[i * 4 + 2] = colors[i * 3 + 2];
+    }
+    const texture = new THREE.DataTexture(pigment, PER_ROW, height);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.needsUpdate = true;
+    uniforms.uPigment.value = texture;
+
+    material.defines.GRID = grid;
+    geometry.setAttribute("position", new THREE.BufferAttribute(latent, 3));
+    geometry.setAttribute("aHelix", new THREE.BufferAttribute(helix, 3));
+    geometry.setAttribute("aMeta", new THREE.BufferAttribute(aMeta, 2));
+    geometry.instanceCount = cells;
     this.archive = archive;
     this.count = count;
     this.seeds = seeds;
@@ -107,6 +96,7 @@ export class DreamField {
   }
 
   dispose() {
+    this.uniforms.uPigment.value?.dispose();
     this.geometry.dispose();
     this.material.dispose();
   }

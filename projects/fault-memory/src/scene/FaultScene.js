@@ -1,6 +1,8 @@
 import * as THREE from "three";
+import { Glow, packColor } from "../../../../shared/Glow.js";
 import { Sculpture } from "../../../../shared/Sculpture.js";
 import { FaultField } from "../fault/FaultField.js";
+import { Shockwaves } from "../fault/Shockwaves.js";
 import { SubductionSlabs } from "../fault/SubductionSlabs.js";
 
 const STATES = {
@@ -20,27 +22,27 @@ const NIGHT = 0x030307;
 
 export class FaultScene extends Sculpture {
   constructor({ stage, onHover, onSelect, onPhase, onFrame }) {
-    // Direct hardware MSAA on the native swapchain for locked 60fps cinema sharpness.
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: "high-performance" });
     // Neutral tone mapping preserves deep saturated crimson and burnt ochre without pink shift.
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = 0.96;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(NIGHT);
+    scene.background = packColor(new THREE.Color(NIGHT));
     const group = new THREE.Group();
     scene.add(group);
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+    const waves = new Shockwaves();
 
     super({
       stage,
       renderer,
       scene,
       group,
-      camera: new THREE.PerspectiveCamera(45, 1, 0.1, 1000),
+      camera,
       clipMatrix: new THREE.Matrix4(),
       scratch: new THREE.Vector3(),
-      field: new FaultField(),
+      field: new FaultField(waves),
       states: STATES,
       sequence: AUTO_SEQUENCE,
       rest: "mantle",
@@ -54,35 +56,48 @@ export class FaultScene extends Sculpture {
       onFrame,
     });
     this.depthMin = 0;
-    this.slabs = new SubductionSlabs();
+    this.waves = waves;
+    this.slabs = new SubductionSlabs(waves);
     group.add(this.slabs.object, this.field.object);
+    this.glow = new Glow({ renderer, scene, camera, strength: 0.55, threshold: 0.4, samples: 4, packed: true });
   }
 
   load(catalog) {
     this.catalog = catalog;
+    this.waves.load(catalog.meta.megathrusts);
     this.slabs.load(catalog);
     this.field.load(catalog);
   }
 
-  update() {
+  update(delta) {
+    if (!this.paused) this.waves.advance(delta * (this.calm ? 0.25 : 1), this.tremor);
     const shards = this.field.uniforms;
     shards.uTime.value = this.time;
     shards.uMorph.value = this.morph;
-    shards.uTremor.value = this.tremor;
     shards.uCameraZ.value = this.camera.position.z;
 
     const curtains = this.slabs.uniforms;
-    curtains.uTime.value = this.time;
-    curtains.uTremor.value = this.tremor;
     curtains.uOpacity.value = 1 - THREE.MathUtils.smoothstep(this.morph, 0.05, 0.48);
     this.slabs.object.visible = curtains.uOpacity.value > 0.01;
   }
 
   // `sheet` is the colour of the paper, or null for the dark.
   setPaper(sheet) {
-    this.scene.background.set(sheet ?? NIGHT);
-    this.field.uniforms.uSheet.value.copy(this.scene.background);
+    const { background } = this.scene;
+    this.field.uniforms.uSheet.value.set(sheet ?? NIGHT);
+    background.set(sheet ?? NIGHT);
+    if (sheet) background.convertLinearToSRGB(); // paper is written in the colours of the screen
+    else packColor(background);
+    this.glow.setPlain(sheet !== null);
     for (const { uniforms } of [this.field, this.slabs]) uniforms.uPaper.value = sheet ? 1 : 0;
+  }
+
+  draw() {
+    this.glow.render();
+  }
+
+  sized(ratio) {
+    this.glow.setSize(Math.round(this.viewport.width * ratio), Math.round(this.viewport.height * ratio));
   }
 
   setDepthMin(depthKm) {
@@ -102,6 +117,7 @@ export class FaultScene extends Sculpture {
 
   dispose() {
     this.slabs.dispose();
+    this.glow.dispose();
     super.dispose();
   }
 }
