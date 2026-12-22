@@ -10,10 +10,10 @@ const LIFT_EASE = 5;
 // pointer, stay framed clear of the controls and hold a smooth frame rate. A piece extends this with its
 // field. Each piece installs its own three, so it passes three's objects in and this file imports none.
 //
-// The piece supplies
-//   states    { name: { label, ...targets } }, where each target is a number that eases toward it
+// Frame.js listens through onPhase, onHover, onSelect and onFrame. The piece supplies
+//   states    { name: { label, caption, ...targets } }, where each target is a number that eases toward it
 //   easing    { target: { rate, calm } }, rate per second and the most it reaches with reduced motion
-//   sequence  [[state, seconds], ...] for Auto, and `rest`, the state Auto keeps with reduced motion
+//   sequence  [[state, seconds], ...] for the tour, and `rest`, the state it keeps with reduced motion
 //   field     { count, anchorOf(i, morph, out), setHover(i | null), uniforms }
 // and may override update(delta), draw(), sized(ratio), lean, reachable() and visible(i).
 export class Sculpture {
@@ -68,6 +68,11 @@ export class Sculpture {
       },
     });
   }
+
+  onPhase() {}
+  onHover() {}
+  onSelect() {}
+  onFrame() {}
 
   start() {
     if (this.animationId !== null) return;
@@ -133,7 +138,7 @@ export class Sculpture {
   /* ----------------------------------------------------------- states */
 
   direct(delta) {
-    if (this.mode !== "auto" || this.calm) return;
+    if (this.mode !== "auto" || this.calm || this.selected !== null) return; // it waits while an item is open
     this.stepTime += delta;
     if (this.stepTime < this.sequence[this.step][1]) return;
     this.stepTime = 0;
@@ -141,7 +146,7 @@ export class Sculpture {
     this.enterPhase();
   }
 
-  // How far through the current hold Auto is, 0 to 1, or null when it is not running.
+  // How far through the current view the tour is, 0 to 1, or null when it is not running.
   get cycle() {
     if (this.mode !== "auto" || this.calm) return null;
     return Math.min(1, this.stepTime / this.sequence[this.step][1]);
@@ -156,12 +161,12 @@ export class Sculpture {
   enterPhase() {
     if (this.phase === this.target) return;
     this.phase = this.target;
-    this.onPhase(this.phase, this.states[this.phase]);
+    this.onPhase(this.phase);
   }
 
   setMode(mode) {
     this.mode = mode in this.states ? mode : "auto";
-    this.step = 0;
+    this.step = Math.max(0, this.sequence.findIndex(([state]) => state === this.phase)); // the tour goes on from here
     this.stepTime = 0;
     this.frozen = false;
     this.enterPhase();
@@ -178,7 +183,7 @@ export class Sculpture {
     this.enterPhase();
   }
 
-  /* ---------------------------------------------- hovering and holding */
+  /* ---------------------------------------------- pointing and opening */
 
   look() {
     this.looked = 0;

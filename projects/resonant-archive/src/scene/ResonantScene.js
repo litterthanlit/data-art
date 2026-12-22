@@ -3,9 +3,9 @@ import { Sculpture } from "../../../../shared/Sculpture.js";
 import { ResonantField } from "../field/ResonantField.js";
 
 const STATES = {
-  canon: { morph: 0, overtone: 0, label: "Canon — nine centuries sorted by time and complexity" },
-  harmonic: { morph: 1, overtone: 0, label: "Harmonic — works gathered by musical likeness" },
-  overtone: { morph: 1, overtone: 1, label: "Overtone — filaments vibrating as standing waves" },
+  canon: { morph: 0, overtone: 0, label: "Canon", caption: "In order of date, simple to complex." },
+  harmonic: { morph: 1, overtone: 0, label: "Harmonic", caption: "Gathered by how alike they sound." },
+  overtone: { morph: 1, overtone: 1, label: "Overtone", caption: "Every thread vibrates like a string." },
 };
 
 // Installation loop: seconds held in each memory before drifting onward.
@@ -17,7 +17,7 @@ const AUTO_SEQUENCE = [
 ];
 
 export class ResonantScene extends Sculpture {
-  constructor({ stage, onHover, onSelect, onPhase, onFrame }) {
+  constructor({ stage }) {
     // Direct hardware MSAA on the native swapchain (zero offscreen HalfFloat resolve passes).
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -44,10 +44,6 @@ export class ResonantScene extends Sculpture {
       orbit: { tilt: 0.16, tiltLimit: 1.1, spin: 0.032, near: 16 },
       fit: { fov: 46, portraitFov: 62, home: 106, radius: 38, far: 165 },
       pickRadius: 20,
-      onHover,
-      onSelect,
-      onPhase,
-      onFrame,
     });
     this.era = null;
     group.add(this.field.object);

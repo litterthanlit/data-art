@@ -18,12 +18,12 @@ Eleven years of hourly weather over Varna, on the Black Sea, wound into one unbr
 
 ## Interaction
 
-- Hover a coil to recall a day. Click to hold it, and its 24 hours light up in turn.
+- Point at a coil for its date and temperatures. Click it to open the day, and its 24 hours light up in turn.
 - Drag to orbit, scroll or pinch to zoom.
 - The slider keeps one year lit. The menu above the legend changes what the colour shows.
 - **Sound** plays wind, rain and a low drone that follow the hour being read.
 - The About panel lists the hottest, coldest, windiest, wettest and deepest-pressure days, and takes you to them.
-- Keys: `Space` pause, `R` reset, `1` to `4` views, `N` random day, `C` colour, `L` labels, `S` sound, `I` About, `H` quiet view, `P` save a still, arrows orbit, `+` and `-` zoom, `Esc` release.
+- Keys: `Space` plays or pauses the tour of the views, `1` to `3` choose a view, `N` opens a day at random, `F` full screen, `S` sound, `C` colour, `L` labels, `P` saves a 3840 px image, `R` resets the view, arrows turn, `+` and `-` zoom, `I` About, `Esc` closes.
 
 ## Run it
 

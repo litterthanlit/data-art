@@ -8,9 +8,9 @@ import { HOURS } from "../../../../shared/weatherRecord.js";
 import { GalaxyField } from "./GalaxyField.js";
 
 const STATES = {
-  galaxy: { morph: 0, storm: 0, label: "Galaxy — one turn is a year, one coil is a day" },
-  climb: { morph: 1, storm: 0, label: "Climb — eleven years rising, and heat swings wide" },
-  storm: { morph: 0, storm: 1, label: "Storm — every hour carried off by its own wind" },
+  galaxy: { morph: 0, storm: 0, label: "Galaxy", caption: "One turn is a year. One coil is a day." },
+  climb: { morph: 1, storm: 0, label: "Climb", caption: "The years stack up, and warmth swings them wide." },
+  storm: { morph: 0, storm: 1, label: "Storm", caption: "Every hour is carried off by its own wind." },
 };
 
 const AUTO_SEQUENCE = [
@@ -24,7 +24,7 @@ const READING = { pace: HOURS * 9, trail: HOURS * 9 }; // hours a second along t
 const HOLDING = { pace: 2, trail: 5 }; // and around one held day
 
 export class GalaxyScene extends Sculpture {
-  constructor({ stage, onHover, onSelect, onPhase, onFrame }) {
+  constructor({ stage }) {
     const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: "high-performance" });
     renderer.toneMapping = THREE.NeutralToneMapping;
     const scene = new THREE.Scene();
@@ -50,10 +50,6 @@ export class GalaxyScene extends Sculpture {
       fit: { fov: 45, portraitFov: 60, home: 88, radius: 36, far: 165 },
       sway: { rate: 0.09, amount: 0.05 },
       maxRatio: 1.75,
-      onHover,
-      onSelect,
-      onPhase,
-      onFrame,
     });
     this.reader = 0; // the hour being read, which the light and the sound follow
     this.heldHour = 0;

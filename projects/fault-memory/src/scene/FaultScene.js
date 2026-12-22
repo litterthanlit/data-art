@@ -4,9 +4,9 @@ import { FaultField } from "../fault/FaultField.js";
 import { SubductionSlabs } from "../fault/SubductionSlabs.js";
 
 const STATES = {
-  mantle: { morph: 0, tremor: 0, label: "Mantle — fifty-five years of fracture beneath the crust" },
-  mechanics: { morph: 1, tremor: 0, label: "Mechanics — seismic regimes gathered by physical behaviour" },
-  tremor: { morph: 0, tremor: 1, label: "Tremor — elastic S-waves sweeping across plunging slabs" },
+  mantle: { morph: 0, tremor: 0, label: "Mantle", caption: "Every earthquake where it struck, from the crust to the deep mantle." },
+  mechanics: { morph: 1, tremor: 0, label: "Mechanics", caption: "Earthquakes gathered by how they behave." },
+  tremor: { morph: 0, tremor: 1, label: "Tremor", caption: "Shock waves from six great earthquakes cross all the others." },
 };
 
 const AUTO_SEQUENCE = [
@@ -17,7 +17,7 @@ const AUTO_SEQUENCE = [
 ];
 
 export class FaultScene extends Sculpture {
-  constructor({ stage, onHover, onSelect, onPhase, onFrame }) {
+  constructor({ stage }) {
     // Direct hardware MSAA on the native swapchain for locked 60fps cinema sharpness.
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -46,10 +46,6 @@ export class FaultScene extends Sculpture {
       orbit: { tilt: 0.14, tiltLimit: 1.2, spin: 0.038, near: 18 },
       fit: { fov: 45, portraitFov: 60, home: 94, radius: 36, far: 165 },
       sway: { rate: 0.09, amount: 0.04 },
-      onHover,
-      onSelect,
-      onPhase,
-      onFrame,
     });
     this.depthMin = 0;
     this.slabs = new SubductionSlabs();

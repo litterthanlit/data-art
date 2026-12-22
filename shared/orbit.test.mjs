@@ -96,3 +96,17 @@ test("a new frame moves a viewer at home and leaves one who zoomed", () => {
   orbit.frame({ home: 140, far: 200 });
   assert.equal(orbit.goal, 50);
 });
+
+test("only a real zoom or tilt offers the way back, and the way back clears it", () => {
+  const orbit = new Orbit();
+  run(orbit, 5, true);
+  orbit.drag(200, 5, FRAME);
+  assert.equal(orbit.away, false);
+  orbit.zoomBy(0.6);
+  assert.equal(orbit.away, true);
+  orbit.reset();
+  assert.equal(orbit.away, false);
+  orbit.hold();
+  orbit.drag(0, 200, FRAME);
+  assert.equal(orbit.away, true);
+});
