@@ -1,0 +1,345 @@
+@import "@fontsource-variable/geist";
+
+:root {
+  color-scheme: dark;
+  --ink: #f4f4f2;
+  --ink-soft: rgb(244 244 242 / 0.82);
+  --ground: #050509;
+  --glass: rgb(5 5 9 / 0.5);
+  --edge: clamp(20px, 4vw, 48px);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-tone="day"] {
+  --ink: #0b0b10;
+  --ink-soft: rgb(11 11 16 / 0.82);
+  --glass: rgb(236 241 243 / 0.62);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 0.9375rem/1.55 "Geist Variable", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  letter-spacing: -0.006em;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:where(button, a):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+[data-state="inside"] .stage {
+  cursor: grab;
+}
+
+[data-state="inside"] .stage:active {
+  cursor: grabbing;
+}
+
+/* The threshold sits low and left so the world keeps the middle of the screen. */
+.threshold {
+  position: fixed;
+  left: max(var(--edge), env(safe-area-inset-left));
+  bottom: max(var(--edge), env(safe-area-inset-bottom));
+  width: min(25rem, calc(100vw - 2 * var(--edge)));
+  color: #f4f4f2;
+  transition: opacity 900ms var(--ease), transform 1200ms var(--ease), visibility 0s 1200ms;
+}
+
+.threshold::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 80% 90% at 0% 100%, rgb(5 5 9 / 0.86), rgb(5 5 9 / 0.5) 45%, transparent 75%);
+}
+
+.threshold h1 {
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.lede {
+  margin-top: 0.75rem;
+  color: rgb(244 244 242 / 0.82);
+  text-wrap: pretty;
+}
+
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.75rem;
+}
+
+.primary,
+.quiet {
+  min-height: 44px;
+  padding: 0 1.125rem;
+  border-radius: 999px;
+  transition: background-color 180ms ease-out, opacity 400ms ease-out, transform 180ms var(--ease);
+}
+
+.primary {
+  background: #f4f4f2;
+  color: #0b0b10;
+  font-weight: 500;
+}
+
+.primary:active,
+.quiet:active {
+  transform: scale(0.97);
+}
+
+.quiet {
+  background: rgb(244 244 242 / 0.1);
+}
+
+.entry button:disabled {
+  opacity: 0.35;
+  cursor: progress;
+}
+
+.loading {
+  margin-top: 0.875rem;
+  font-size: 0.8125rem;
+  color: rgb(244 244 242 / 0.7);
+  transition: opacity 400ms ease-out;
+}
+
+:root:not([data-state="loading"], [data-state="failed"]) .loading {
+  opacity: 0;
+}
+
+[data-state="inside"] .threshold {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+}
+
+.caption,
+.hint,
+.tools {
+  position: fixed;
+  opacity: 0;
+  visibility: hidden;
+  color: var(--ink);
+  transition: opacity 700ms ease-out, visibility 0s 700ms, color 900ms ease-out;
+}
+
+[data-state="inside"] :is(.caption, .hint)[data-shown],
+[data-state="inside"] .tools {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 900ms ease-out, visibility 0s, color 900ms ease-out;
+}
+
+/* Words sit on frosted glass, because the paint behind them can be any colour. */
+.caption,
+.hint,
+.tools {
+  border-radius: 16px;
+  background: var(--glass);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+}
+
+.caption {
+  left: calc(max(var(--edge), env(safe-area-inset-left)) - 1rem);
+  bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) - 0.75rem);
+  max-width: min(26rem, calc(100vw - 2 * var(--edge) + 2rem));
+  padding: 0.75rem 1rem 0.8125rem;
+  pointer-events: none;
+}
+
+.caption-date {
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: -0.018em;
+}
+
+.caption-weather,
+.caption-note,
+.caption-paint {
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+
+.caption-note:empty {
+  display: none;
+}
+
+.hint {
+  left: 50%;
+  top: 60%;
+  translate: -50% 0;
+  padding: 0.5rem 1rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.tools {
+  right: calc(max(var(--edge), env(safe-area-inset-right)) - 0.75rem);
+  top: calc(max(var(--edge), env(safe-area-inset-top)) - 0.75rem);
+  display: flex;
+}
+
+.tools button {
+  min-height: 44px;
+  padding: 0 0.75rem;
+  color: var(--ink-soft);
+  transition: color 160ms ease-out;
+}
+
+.tools button[aria-pressed="false"] {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+@media (hover: hover) {
+  .tools button:hover {
+    color: var(--ink);
+  }
+
+  .quiet:hover:enabled {
+    background: rgb(244 244 242 / 0.18);
+  }
+}
+
+/* An installation left to itself shows no words at all. */
+[data-state="inside"][data-idle] :is(.caption, .hint, .tools):not(:has(:focus-visible)) {
+  opacity: 0;
+}
+
+[data-wall] :is(.threshold, .caption, .hint, .tools) {
+  display: none;
+}
+
+[data-wall] .stage {
+  cursor: none;
+}
+
+dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: min(44rem, calc(100dvh - 2rem));
+  margin: auto;
+  padding: clamp(1.5rem, 4vw, 2.25rem);
+  overflow-y: auto;
+  border: 0;
+  border-radius: 20px;
+  background: rgb(12 12 17 / 0.82);
+  backdrop-filter: blur(28px) saturate(1.5);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  color: #f4f4f2;
+}
+
+dialog::backdrop {
+  background: rgb(5 5 9 / 0.35);
+}
+
+dialog h2:focus {
+  outline: none;
+}
+
+dialog h2 {
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+dialog h3 {
+  margin-top: 1.5rem;
+  font-size: inherit;
+  font-weight: 500;
+}
+
+dialog p,
+dialog dd {
+  color: rgb(244 244 242 / 0.8);
+}
+
+dialog h2 + p {
+  margin-top: 0.625rem;
+}
+
+dialog dl {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+dialog dl div {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: 0.75rem;
+}
+
+dialog dt {
+  font-weight: 500;
+}
+
+dialog .source {
+  margin-top: 1.5rem;
+  font-size: 0.8125rem;
+}
+
+dialog a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+dialog form {
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 32rem) {
+  dialog dl div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 1ms !important;
+  }
+}
