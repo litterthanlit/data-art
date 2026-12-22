@@ -1,3 +1,4 @@
+// Wind, rain and a low drone that follow the hour being read. Made in the browser, with no recordings.
 export class WeatherAudio {
   constructor() {
     this.context = null;
@@ -32,19 +33,9 @@ export class WeatherAudio {
     this.master.gain.setTargetAtTime(0, this.context.currentTime, 0.12);
   }
 
-  setVolume(volume) {
-    this.volume = volume;
-    if (this.master && this.enabled) {
-      this.master.gain.setTargetAtTime(this.volume, this.context.currentTime, 0.12);
-    }
-  }
-
-  setIntensity(intensity) {
-    this.intensity = intensity;
-  }
-
   createGraph() {
     this.context = new AudioContext();
+    this.noise = this.createNoiseBuffer(6);
 
     this.master = this.context.createGain();
     this.master.gain.value = 0;
@@ -77,7 +68,7 @@ export class WeatherAudio {
     this.windGain.connect(this.master);
 
     this.windSource = this.context.createBufferSource();
-    this.windSource.buffer = this.createNoiseBuffer(4);
+    this.windSource.buffer = this.noise;
     this.windSource.loop = true;
     this.windSource.connect(this.windFilter);
     this.windSource.start();
@@ -92,7 +83,7 @@ export class WeatherAudio {
     this.rainGain.connect(this.master);
 
     this.rainSource = this.context.createBufferSource();
-    this.rainSource.buffer = this.createNoiseBuffer(3);
+    this.rainSource.buffer = this.noise;
     this.rainSource.loop = true;
     this.rainSource.connect(this.rainFilter);
     this.rainSource.start();
@@ -121,24 +112,19 @@ export class WeatherAudio {
     return buffer;
   }
 
-  update(reading, state) {
-    if (!this.context || !reading) return;
+  // `reading` holds humidity, temperature, wind and rain, each 0 to 1. `storm` is 0 to 1.
+  update(reading, storm) {
+    if (!this.context || !this.enabled) return;
 
     const now = this.context.currentTime;
-    const targetMaster = this.enabled ? this.volume : 0;
-    this.master.gain.setTargetAtTime(targetMaster, now, 0.16);
+    this.master.gain.setTargetAtTime(this.volume, now, 0.16);
 
-    const intensity = state?.intensity ?? this.intensity;
-    const humidity = reading.humidityNorm ?? 0.5;
-    const temperature = reading.temperatureNorm ?? 0.5;
-    const wind = reading.windNorm ?? 0;
-    const rain = reading.rainNorm ?? 0;
-    const stormMode = state?.mode === "storm";
-    const windMode = state?.mode === "wind";
-    const rainSignal = Math.max(rain, stormMode ? 0.18 : 0);
-    const windSignal = Math.max(wind, humidity * 0.12, stormMode ? 0.16 : 0);
-    const stormBoost = stormMode ? 1.9 : 1;
-    const windBoost = windMode ? 1.35 : 1;
+    const { intensity } = this;
+    const { humidity, temperature, wind, rain } = reading;
+    const stormMode = storm > 0.5;
+    const rainSignal = Math.max(rain, storm * 0.18);
+    const windSignal = Math.max(wind, humidity * 0.12, storm * 0.16);
+    const stormBoost = 1 + storm * 0.9;
 
     this.droneOsc.frequency.setTargetAtTime(52 + humidity * 26 + temperature * 22, now, 0.42);
     this.droneFilter.frequency.setTargetAtTime(240 + humidity * 520 + temperature * 280, now, 0.46);
@@ -146,19 +132,19 @@ export class WeatherAudio {
 
     this.windFilter.frequency.setTargetAtTime(160 + windSignal * 1250 + temperature * 160, now, 0.35);
     this.windFilter.Q.setTargetAtTime(0.45 + windSignal * 1.8, now, 0.35);
-    this.windGain.gain.setTargetAtTime((0.018 + windSignal * 0.18) * intensity * stormBoost * windBoost, now, 0.28);
+    this.windGain.gain.setTargetAtTime((0.018 + windSignal * 0.18) * intensity * stormBoost, now, 0.28);
 
     this.rainFilter.frequency.setTargetAtTime(2400 - rainSignal * 950, now, 0.25);
     this.rainGain.gain.setTargetAtTime(rainSignal * 0.14 * intensity * stormBoost, now, 0.2);
 
     const dropGap = stormMode ? 0.028 : 0.045;
     const dropChance = rainSignal * intensity * stormBoost * 0.42;
-    if (this.enabled && now - this.lastRainDrop > dropGap && Math.random() < dropChance) {
+    if (now - this.lastRainDrop > dropGap && Math.random() < dropChance) {
       this.lastRainDrop = now;
       this.playRainDrop(rainSignal, temperature, stormBoost);
     }
 
-    if (this.enabled && stormMode && now >= this.nextThunderAt) {
+    if (stormMode && now >= this.nextThunderAt) {
       this.playThunder(rainSignal, windSignal);
       this.nextThunderAt = now + 5 + Math.random() * 11;
     }
@@ -170,7 +156,7 @@ export class WeatherAudio {
     const filter = this.context.createBiquadFilter();
     const gain = this.context.createGain();
 
-    source.buffer = this.createNoiseBuffer(0.08);
+    source.buffer = this.noise;
     filter.type = "bandpass";
     filter.frequency.value = 1800 + temperature * 2200 + Math.random() * 900;
     filter.Q.value = 6 + Math.random() * 6;
@@ -182,7 +168,7 @@ export class WeatherAudio {
     source.connect(filter);
     filter.connect(gain);
     gain.connect(this.dropGain);
-    source.start(now);
+    source.start(now, Math.random() * 5);
     source.stop(now + 0.18);
   }
 
@@ -203,7 +189,8 @@ export class WeatherAudio {
     rumbleGain.gain.linearRampToValueAtTime(loudness, now + 0.08);
     rumbleGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
-    noise.buffer = this.createNoiseBuffer(duration);
+    noise.buffer = this.noise;
+    noise.loop = true;
     noiseFilter.type = "lowpass";
     noiseFilter.frequency.setValueAtTime(180, now);
     noiseFilter.frequency.exponentialRampToValueAtTime(54, now + duration);

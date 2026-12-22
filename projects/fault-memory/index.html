@@ -25,7 +25,9 @@
       <div id="islands" class="islands" aria-hidden="true"></div>
 
       <header class="title">
-        <p class="crumbs"><span>data-art</span><span aria-hidden="true">/</span><span>fault-memory</span></p>
+        <nav class="crumbs" aria-label="Gallery">
+          <a href="../">data-art</a><span aria-hidden="true">/</span><span aria-current="page">fault-memory</span><!-- next -->
+        </nav>
         <h1>Fault Memory</h1>
         <p class="lead">Earthquakes suspended without a globe — revealing Earth’s plunging subduction slabs.</p>
         <dl class="stats">
@@ -115,13 +117,16 @@
             <div><dt>Catalog</dt><dd id="about-catalog">—</dd></div>
             <div><dt>Slabs</dt><dd id="about-structure">—</dd></div>
           </dl>
-          <a id="about-source" class="button-secondary about-source" target="_blank" rel="noopener noreferrer">
-            USGS FDSN Earthquake Catalog <span aria-hidden="true">↗</span>
-          </a>
+          <div class="about-actions">
+            <a id="about-source" class="button-secondary" target="_blank" rel="noopener noreferrer">
+              USGS catalog <span aria-hidden="true">↗</span>
+            </a>
+            <button id="still" class="button-secondary" type="button" aria-keyshortcuts="P">Save a still</button>
+          </div>
         </section>
       </aside>
 
-      <aside id="inspector" class="inspector" aria-live="polite" aria-label="Rupture details" hidden>
+      <aside id="inspector" class="inspector" aria-live="off" aria-label="Rupture details" hidden>
         <figure class="plate">
           <canvas id="plate-canvas" class="plate-canvas" aria-hidden="true"></canvas>
           <figcaption class="plate-note">Depth cross-section (km) · local slab</figcaption>
@@ -157,6 +162,12 @@
           <button id="reset" class="icon-button" type="button" aria-label="Reset view" aria-keyshortcuts="R">
             <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.75 8a5.25 5.25 0 1 0 1.6-3.77" /><path d="M2.5 2.75v2.5H5" /></svg>
           </button>
+          <button id="recall" class="icon-button" type="button" aria-label="Recall a rupture" title="Recall a rupture (N)" aria-keyshortcuts="N">
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h2c1 0 2 .5 2.5 1.4l2 4.2c.5.9 1.5 1.4 2.5 1.4h2M2.5 11.5h2c.9 0 1.7-.4 2.3-1M9.2 5.5c.6-.6 1.4-1 2.3-1h2M12 2.75l1.75 1.75L12 6.25M12 9.75l1.75 1.75L12 13.25" /></svg>
+          </button>
+          <button id="quiet" class="icon-button" type="button" aria-label="Quiet view" title="Quiet view (H)" aria-keyshortcuts="H">
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.75H2.75V6M10 2.75h3.25V6M13.25 10v3.25H10M6 13.25H2.75V10" /></svg>
+          </button>
         </div>
 
         <span class="divider" aria-hidden="true"></span>
@@ -191,15 +202,16 @@
           <span><kbd>1</kbd>–<kbd>4</kbd> state</span>
           <span><kbd>L</kbd> labels</span>
           <span><kbd>I</kbd> info</span>
-          <span><kbd>R</kbd> reset</span>
-          <span><kbd>Esc</kbd> release</span>
+          <span><kbd>N</kbd> recall</span>
+          <span><kbd>H</kbd> quiet</span>
         </p>
       </section>
 
       <p id="keys" class="sr-only">
         Keyboard: Space pauses, R resets the view, 1 to 4 choose Auto, Mantle, Mechanics or Tremor,
-        L toggles region labels, I toggles the About and data panel, arrow keys orbit, plus and minus zoom,
-        Escape closes the panel or releases a held rupture.
+        N recalls a rupture at random, L toggles region labels, I toggles the About and data panel, H hides the
+        controls for a quiet view, P saves a still, arrow keys orbit, plus and minus zoom, Escape closes the
+        panel or releases a held rupture.
       </p>
     </main>
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { arrangePieces, escapeHtml, hiddenSlugs, isSlug, readMeta, renderGallery, renderPiece } from "./lib/gallery.mjs";
+import { arrangePieces, dressPiece, escapeHtml, hiddenSlugs, isSlug, nextOf, readMeta, renderGallery, renderPiece } from "./lib/gallery.mjs";
 
 test("a slug is lowercase letters, digits and hyphens, and does not start with a hyphen", () => {
   assert.equal(isSlug("latent-archive"), true);
@@ -42,9 +42,9 @@ test("pieces in the manifest come first in its order, the rest follow by slug", 
     { slug: "missing", title: "Not built", summary: "Skipped.", data: "" },
   ];
   assert.deepEqual(arrangePieces(built, manifest), [
-    { slug: "beta", title: "Beta", summary: "Curated.", data: "Source" },
-    { slug: "alpha", title: "Alpha", summary: "Alpha page.", data: "" },
-    { slug: "zeta", title: "Zeta", summary: "From its page.", data: "" },
+    { slug: "beta", title: "Beta", summary: "Curated.", data: "Source", preview: false },
+    { slug: "alpha", title: "Alpha", summary: "Alpha page.", data: "", preview: false },
+    { slug: "zeta", title: "Zeta", summary: "From its page.", data: "", preview: false },
   ]);
 });
 
@@ -59,13 +59,13 @@ test("manifest entries marked hidden are excluded from arrangePieces and reporte
   ];
   assert.deepEqual([...hiddenSlugs(manifest)], ["parked"]);
   assert.deepEqual(arrangePieces(built, manifest), [
-    { slug: "shown", title: "Shown", summary: "Visible.", data: "Src" },
+    { slug: "shown", title: "Shown", summary: "Visible.", data: "Src", preview: false },
   ]);
 });
 
 test("a piece with no title anywhere falls back to its slug", () => {
   assert.deepEqual(arrangePieces([{ slug: "bare", title: "", description: "" }], []), [
-    { slug: "bare", title: "bare", summary: "", data: "" },
+    { slug: "bare", title: "bare", summary: "", data: "", preview: false },
   ]);
 });
 
@@ -95,4 +95,32 @@ test("renderGallery fills the list and every count marker", () => {
 
 test("renderGallery refuses a template without its markers", () => {
   assert.throws(() => renderGallery("<ol></ol>", []), /missing <!-- pieces -->/);
+});
+
+test("works follow each other in order and the last leads back to the first", () => {
+  const pieces = [{ slug: "a" }, { slug: "b" }, { slug: "c" }];
+  assert.deepEqual(pieces.map((_, i) => nextOf(pieces, i).slug), ["b", "c", "a"]);
+  assert.equal(nextOf([{ slug: "only" }], 0), null);
+});
+
+test("a piece page gains a link to the next work and a picture for shared links", () => {
+  const html = `<html><head><title>A</title></head><body><nav>A<!-- next --></nav></body></html>`;
+  const piece = { slug: "a", title: "A & B", summary: "First.", preview: true };
+  const page = dressPiece(html, { piece, next: { slug: "c", title: 'The "C"' }, origin: "https://art.example" });
+  assert.match(page, /<a class="crumb-next" href="\/c\/" aria-label="Next work: The &quot;C&quot;">/);
+  assert.match(page, /property="og:title" content="A &amp; B"/);
+  assert.match(page, /property="og:image" content="https:\/\/art\.example\/a\/preview\.jpg"/);
+  assert.ok(page.indexOf("og:image") < page.indexOf("</head>"));
+});
+
+test("share tags a page already declares are left as they are", () => {
+  const html = `<head><meta property="og:title" content="Own words" /></head>`;
+  const page = dressPiece(html, { piece: { slug: "a", title: "A", summary: "" }, next: null, origin: "https://art.example" });
+  assert.equal(page.match(/og:title/g).length, 1);
+  assert.match(page, /Own words/);
+});
+
+test("without a site address there is no picture tag, because a relative one would not load", () => {
+  const piece = { slug: "a", title: "A", summary: "", preview: true };
+  assert.doesNotMatch(dressPiece("<head></head>", { piece, next: null }), /og:image|og:url/);
 });

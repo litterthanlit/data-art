@@ -9,8 +9,9 @@
   --line-strong: rgba(255, 255, 255, 0.14);
   --ink: #ededed;
   --muted: #a1a1a1;
-  --faint: #6f6f6f;
+  --faint: #87878e;
   --accent: #fafafa;
+  --tint: #50e3c2;
   --warn: #ff6166;
   --live: #50e3c2;
   --radius: 12px;
@@ -142,10 +143,6 @@ input {
   color: var(--faint);
   font-family: var(--mono);
   font-size: 12px;
-}
-
-.crumbs span:last-child {
-  color: var(--muted);
 }
 
 .title h1 {

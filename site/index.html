@@ -350,6 +350,38 @@
         outline-offset: 0;
       }
 
+      /* On wide screens the empty margin shows the work under the pointer. The pictures load when the pointer
+         first reaches the list, so a visit that never hovers downloads none. */
+      @media (hover: hover) and (min-width: 1200px) {
+        .pieces {
+          position: relative;
+        }
+
+        .piece a::after {
+          content: "";
+          position: absolute;
+          top: 10px;
+          left: calc(100% + 48px);
+          width: min(380px, calc(50vw - 344px));
+          aspect-ratio: 1;
+          border-radius: 6px;
+          background: #050507 center / cover no-repeat;
+          opacity: 0;
+          transform: scale(0.985);
+          pointer-events: none;
+          transition: opacity 320ms ease-out, transform 600ms var(--ease);
+        }
+
+        .pieces:is(:hover, :focus-within) a::after {
+          background-image: var(--preview, none);
+        }
+
+        .piece a[style]:is(:hover, :focus-visible)::after {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
       .piece-main {
         display: block;
         min-width: 0;
@@ -472,7 +504,8 @@
         .link,
         .theme-toggle,
         .piece a,
-        .piece-arrow {
+        .piece-arrow,
+        .piece a::after {
           transition: none;
         }
 

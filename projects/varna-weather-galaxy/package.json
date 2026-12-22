@@ -7,9 +7,13 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "data": "node scripts/fetch-weather-data.mjs"
+    "data": "node scripts/fetch-weather-data.mjs && node scripts/pack-weather.mjs",
+    "pack": "node scripts/pack-weather.mjs",
+    "test": "node --test scripts/*.test.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "three": "^0.164.1"
   },
   "devDependencies": {

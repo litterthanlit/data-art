@@ -8,8 +8,9 @@
   --line-strong: rgba(255, 255, 255, 0.14);
   --ink: #ededed;
   --muted: #a1a1a1;
-  --faint: #707076;
+  --faint: #87878e;
   --accent: #fafafa;
+  --tint: #f2c48d;
   --warm: #f2c48d;
   --warn: #ff6166;
   --live: #f2c48d;
@@ -142,10 +143,6 @@ input {
   color: var(--faint);
   font-family: var(--mono);
   font-size: 12px;
-}
-
-.crumbs span:last-child {
-  color: var(--muted);
 }
 
 .title h1 {
@@ -752,11 +749,18 @@ input {
   display: none;
 }
 
+/* One line that shows as many hints as the dock has room for. */
 .kbd-hints {
   display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
   gap: 10px;
+  min-width: 0;
+  height: 18px;
   margin: 0;
   padding: 0 6px 0 2px;
+  overflow: hidden;
+  line-height: 18px;
   color: var(--faint);
   font-family: var(--mono);
   font-size: 10.5px;
@@ -833,7 +837,6 @@ input {
   .inspector {
     top: auto;
     right: var(--gutter);
-    bottom: 136px;
     left: var(--gutter);
     width: auto;
   }

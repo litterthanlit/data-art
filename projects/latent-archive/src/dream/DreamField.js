@@ -35,6 +35,7 @@ export class DreamField {
     this.object.frustumCulled = false;
     this.uniforms = this.material.uniforms;
     this.seeds = new Float32Array(0);
+    this.count = 0;
   }
 
   load(archive) {
@@ -79,6 +80,7 @@ export class DreamField {
     this.geometry.setAttribute("aWork", new THREE.BufferAttribute(aWork, 1));
     this.geometry.setAttribute("aSeed", new THREE.BufferAttribute(aSeed, 1));
     this.archive = archive;
+    this.count = count;
     this.seeds = seeds;
   }
 
@@ -97,7 +99,6 @@ export class DreamField {
 
   setHover(work) {
     this.uniforms.uHover.value = work ?? -1;
-    this.uniforms.uHasHover.value = work === null || work === undefined ? 0 : 1;
   }
 
   setEra(window) {

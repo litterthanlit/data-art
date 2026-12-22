@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-tone="night" data-state="loading">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="A world you walk through. Eleven years of Black Sea weather stand as 4,018 painted figures on still water, one for every day."
+    />
+    <meta name="theme-color" content="#050509" />
+    <meta property="og:title" content="Inner Weather" />
+    <meta property="og:description" content="Eleven years of Black Sea weather, painted at the size of a landscape." />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23050509'/%3E%3Cpath d='M9 25C10 15 21 19 22 7' stroke='%23ff3d57' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+    <title>Inner Weather</title>
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <main>
+      <div class="stage" id="stage" role="img" aria-label="A walkable landscape of painted figures standing on water. Each figure is one day of weather in Varna, Bulgaria."></div>
+
+      <section class="threshold" id="threshold" aria-labelledby="title">
+        <h1 id="title">Inner Weather</h1>
+        <p class="lede">
+          Eleven years of wind over the Black Sea. Every figure is one day in Varna, shaped by its wind and made from
+          my paintings.
+        </p>
+        <div class="entry">
+          <button type="button" class="primary" id="enter" disabled>Enter with sound</button>
+          <button type="button" class="quiet" id="enter-quiet" disabled>Enter quietly</button>
+        </div>
+        <p class="loading" id="loading" role="status">Mixing paint</p>
+      </section>
+
+      <div class="caption" id="caption" aria-live="polite">
+        <p class="caption-date" id="caption-date"></p>
+        <p class="caption-weather" id="caption-weather"></p>
+        <p class="caption-note" id="caption-note"></p>
+        <p class="caption-paint">Painted from <cite id="caption-paint"></cite></p>
+      </div>
+
+      <p class="hint" id="hint" aria-hidden="true"></p>
+
+      <nav class="tools" id="tools" aria-label="World controls">
+        <a href="../">Gallery</a>
+        <button type="button" id="sound" aria-pressed="false">Sound</button>
+        <button type="button" id="fullscreen">Full screen</button>
+        <button type="button" id="about-open" aria-haspopup="dialog">About</button>
+      </nav>
+    </main>
+
+    <dialog id="about" aria-labelledby="about-title">
+      <h2 id="about-title" tabindex="-1" autofocus>Reading the weather</h2>
+      <p>
+        Time is a place here. Walk clockwise and the seasons turn. Walk outward and it is the same date, one year later.
+        Past 2025 there is only open water.
+      </p>
+      <dl>
+        <div><dt>Shape</dt><dd>The path the day's wind would carry you. Winter blows straight. Summer sea breezes curl.</dd></div>
+        <div><dt>Size</dt><dd>How much wind passed. The storm of November 2023 stands ninety metres tall.</dd></div>
+        <div><dt>Colour</dt><dd>Twelve of my paintings, ordered from the coldest days to the hottest. Storms get their own.</dd></div>
+        <div><dt>Edge</dt><dd>Dry air tears the stroke. Humid air loads the brush and softens the distance.</dd></div>
+        <div><dt>Sky and sound</dt><dd>The sun, wind and rain of the hour, on the day where you stand.</dd></div>
+      </dl>
+      <h3>Moving</h3>
+      <p>
+        Drag to look around. Press and hold to walk. Tap to send a gust. On a keyboard, use the arrow keys or WASD,
+        Space to pause, R to return and M for sound. Do nothing and the wind carries you.
+      </p>
+      <p class="source">
+        Hourly weather for Varna, 2015 to 2025, from the
+        <a href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noreferrer">Open-Meteo archive</a>.
+        Paintings from <a href="https://www.litt.design/art" target="_blank" rel="noreferrer">litt.design</a>.
+      </p>
+      <form method="dialog"><button class="primary">Back to the water</button></form>
+    </dialog>
+  </body>
+</html>

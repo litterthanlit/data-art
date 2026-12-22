@@ -7,12 +7,13 @@ import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { arrangePieces, hiddenSlugs, isSlug, readMeta, renderGallery } from "./lib/gallery.mjs";
+import { PREVIEW, arrangePieces, dressPiece, hiddenSlugs, isSlug, nextOf, readMeta, renderGallery } from "./lib/gallery.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PROJECTS = join(ROOT, "projects");
 const SITE = join(ROOT, "site");
 const OUT = join(ROOT, "dist");
+const ORIGIN = siteOrigin(process.env);
 const INSTALL = !process.argv.includes("--no-install"); // reruns can skip the clean installs
 
 async function main() {
@@ -32,15 +33,28 @@ async function main() {
     run("npm", ["run", "build", "--", "--base", `/${slug}/`], dir);
     await cp(join(dir, "dist"), join(OUT, slug), { recursive: true });
     if (!existsSync(join(OUT, slug, "index.html"))) throw new Error(`${slug} built no index.html`);
-    built.push({ slug, ...readMeta(await readFile(join(dir, "index.html"), "utf8")) });
+    const meta = readMeta(await readFile(join(dir, "index.html"), "utf8"));
+    built.push({ slug, ...meta, preview: existsSync(join(OUT, slug, PREVIEW)) });
   }
 
   const pieces = arrangePieces(built, manifest);
   const template = await readFile(join(SITE, "index.html"), "utf8");
-  await writeFile(join(OUT, "index.html"), renderGallery(template, pieces));
+  await writeFile(join(OUT, "index.html"), renderGallery(template, pieces, ORIGIN));
+
+  for (const [index, piece] of pieces.entries()) {
+    const page = join(OUT, piece.slug, "index.html");
+    const next = nextOf(pieces, index);
+    await writeFile(page, dressPiece(await readFile(page, "utf8"), { piece, next, origin: ORIGIN }));
+  }
 
   console.log(`\nsite: ${pieces.length} pieces → ${OUT}`);
   for (const piece of pieces) console.log(`  /${piece.slug}/  ${piece.title}`);
+}
+
+// The public address, for link previews: SITE_URL when set, or the domain Vercel gives the build.
+function siteOrigin({ SITE_URL, VERCEL_PROJECT_PRODUCTION_URL }) {
+  const address = SITE_URL || (VERCEL_PROJECT_PRODUCTION_URL && `https://${VERCEL_PROJECT_PRODUCTION_URL}`);
+  return address ? new URL(address).origin : "";
 }
 
 // A piece is a folder under projects/ with a URL-safe name and a build script.

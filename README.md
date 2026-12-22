@@ -4,8 +4,11 @@ Interactive data visualization artworks.
 
 All pieces build into one site, served under one domain: see [site/README.md](site/README.md).
 
+`shared/` holds what several pieces use: the camera and its handling, the frame loop and its resolution control, labels, the About sheet, the quiet view and stills. `npm test` at the root checks it.
+
 ## Projects
 
+- [Inner Weather](projects/inner-weather)
 - [Varna Weather Galaxy](projects/varna-weather-galaxy)
 - [Trade Organism](projects/trade-organism)
 - [Solar Wind Breath](projects/solar-wind-breath)

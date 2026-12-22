@@ -1,19 +1,22 @@
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
+import { Frame } from "../../../shared/Frame.js";
+import { Labels } from "../../../shared/Labels.js";
 import "./styles.css";
 import { describeWork, loadArchive, MissingArchiveError } from "./archive/loadArchive.js";
 import { ArchiveScene } from "./scene/ArchiveScene.js";
-import { IslandLabels } from "./ui/IslandLabels.js";
 import { formatEra, formatYear, imageUrl, workUrl } from "./ui/readouts.js";
 
+const SLUG = "latent-archive";
 const ERA_SPAN = 0.04; // each era window shows ±4% of the collection, by rank
 const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 const state = { paused: false, mode: "auto", era: null, held: null, labels: true };
 
 let activeScene = null;
-let islandLabels = null;
+let labels = null;
 let archive = null;
 let sortedYears = null;
+let frame = null;
 let cleanupControls = () => {};
 let bootRun = 0;
 let bootController = null;
@@ -35,9 +38,9 @@ async function boot() {
 
   cleanupControls();
   activeScene?.dispose();
-  islandLabels?.dispose();
-  islandLabels = new IslandLabels(document.getElementById("islands"), archive.meta.islands);
-  islandLabels.setEnabled(state.labels);
+  frame?.dispose();
+  labels?.dispose();
+  labels = new Labels(document.getElementById("islands"), archive.meta.islands, { detailZoom: 70, unit: " works" });
   const cycleFill = document.getElementById("cycle-fill");
 
   const scene = new ArchiveScene({
@@ -54,12 +57,22 @@ async function boot() {
       document.getElementById("phase-name").textContent = name;
       document.getElementById("phase").textContent = description;
     },
-    onFrame: (frame) => {
-      islandLabels.update(scene, frame);
-      cycleFill.style.transform = `scaleX(${frame.cycle ?? 0})`;
+    onFrame: ({ zoom, cycle }) => {
+      const settled = smoothstep(0.75, 1, scene.morph) * Math.max(0, 1 - scene.dream * 2);
+      labels.update(scene, { presence: state.labels ? settled : 0, zoom, blocked: frame.blocked() });
+      cycleFill.style.transform = `scaleX(${cycle ?? 0})`;
     },
   });
   activeScene = scene;
+  frame = new Frame({
+    name: SLUG,
+    still: () => scene.still(),
+    onQuiet: (on) => {
+      scene.setHoverable(!on);
+      scene.setInset(frame.inset);
+    },
+  });
+  scene.setInset(frame.inset);
   scene.setReducedMotion(reducedMotionQuery.matches);
   scene.load(archive);
   scene.setMode(state.mode);
@@ -72,6 +85,12 @@ async function boot() {
   document.getElementById("stat-works").textContent = archive.count.toLocaleString();
   document.getElementById("stat-pigments").textContent = (archive.count * archive.cells).toLocaleString();
   document.getElementById("stat-span").textContent = `${formatYear(first)} – ${formatYear(last)}`;
+  const { departments, islands, sourceUrl } = archive.meta;
+  document.getElementById("about-catalog").textContent =
+    `${archive.count.toLocaleString()} works · ${departments.length} museum departments`;
+  document.getElementById("about-structure").textContent =
+    `${islands.length} regions, each named from the works inside it`;
+  document.getElementById("about-source").href = sourceUrl;
   window.requestAnimationFrame(() => document.getElementById("loader").classList.add("is-done"));
 }
 
@@ -85,6 +104,7 @@ function showProgress(fraction) {
 function wireControls(scene) {
   const pauseButton = document.getElementById("pause");
   const resetButton = document.getElementById("reset");
+  const recallButton = document.getElementById("recall");
   const modeInputs = [...document.querySelectorAll('input[name="mode"]')];
   const eraInput = document.getElementById("era");
   const eraAll = document.getElementById("era-all");
@@ -118,7 +138,6 @@ function wireControls(scene) {
   const setLabels = (value) => {
     state.labels = value;
     labelsInput.checked = value;
-    islandLabels.setEnabled(value);
   };
 
   const setEra = (window) => {
@@ -133,45 +152,53 @@ function wireControls(scene) {
       state.paused = !state.paused;
       updatePause();
     },
-    reset: () => scene.resetView(),
+    reset: () => scene.orbit.reset(),
+    recall: () => scene.recall(),
     mode: (event) => setMode(event.target.value),
     era: () => setEra(eraWindow(Number(eraInput.value) / 100)),
     eraAll: () => setEra(null),
     labels: () => setLabels(labelsInput.checked),
-    resize: moveIndicator,
+    resize: () => {
+      moveIndicator();
+      scene.setInset(frame.inset);
+    },
     motion: () => scene.setReducedMotion(reducedMotionQuery.matches),
     key: (event) => {
-      if (event.target.closest?.("input[type=range]") && event.key.startsWith("Arrow")) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.target.closest?.("input[type=range], input[type=radio]") && event.key.startsWith("Arrow")) return;
+      if (frame.key(event)) return;
       const modes = { 1: "auto", 2: "archive", 3: "latent", 4: "dream" };
       const actions = {
         " ": handlers.pause,
         r: handlers.reset,
-        R: handlers.reset,
+        n: handlers.recall,
         Escape: () => scene.select(null),
-        ArrowLeft: () => scene.rotateBy(-0.12, 0),
-        ArrowRight: () => scene.rotateBy(0.12, 0),
-        ArrowUp: () => scene.rotateBy(0, -0.1),
-        ArrowDown: () => scene.rotateBy(0, 0.1),
-        "+": () => scene.zoomBy(0.88),
-        "=": () => scene.zoomBy(0.88),
-        "-": () => scene.zoomBy(1.14),
+        ArrowLeft: () => scene.orbit.nudge(0, -0.12),
+        ArrowRight: () => scene.orbit.nudge(0, 0.12),
+        ArrowUp: () => scene.orbit.nudge(-0.1, 0),
+        ArrowDown: () => scene.orbit.nudge(0.1, 0),
+        "+": () => scene.orbit.zoomBy(0.88),
+        "=": () => scene.orbit.zoomBy(0.88),
+        "-": () => scene.orbit.zoomBy(1.14),
         l: () => setLabels(!state.labels),
-        L: () => setLabels(!state.labels),
       };
-      if (event.key in modes) {
-        setMode(modes[event.key]);
-      } else if (event.key in actions) {
-        if (event.key === " " && event.target.closest?.("button, input")) return;
+      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+      if (key in modes) {
+        setMode(modes[key]);
+      } else if (key in actions) {
+        if (key === " " && event.target.closest?.("button, input")) return;
         event.preventDefault();
-        actions[event.key]();
+        actions[key]();
       }
     },
   };
 
   pauseButton.addEventListener("click", handlers.pause);
   resetButton.addEventListener("click", handlers.reset);
+  recallButton.addEventListener("click", handlers.recall);
   modeInputs.forEach((input) => input.addEventListener("change", handlers.mode));
   eraInput.addEventListener("input", handlers.era);
+  eraInput.addEventListener("click", handlers.era); // choosing where the thumb already rests is a choice too
   eraAll.addEventListener("click", handlers.eraAll);
   labelsInput.addEventListener("change", handlers.labels);
   window.addEventListener("resize", handlers.resize);
@@ -187,14 +214,21 @@ function wireControls(scene) {
   return () => {
     pauseButton.removeEventListener("click", handlers.pause);
     resetButton.removeEventListener("click", handlers.reset);
+    recallButton.removeEventListener("click", handlers.recall);
     modeInputs.forEach((input) => input.removeEventListener("change", handlers.mode));
     eraInput.removeEventListener("input", handlers.era);
+    eraInput.removeEventListener("click", handlers.era);
     eraAll.removeEventListener("click", handlers.eraAll);
     labelsInput.removeEventListener("change", handlers.labels);
     window.removeEventListener("resize", handlers.resize);
     reducedMotionQuery.removeEventListener("change", handlers.motion);
     window.removeEventListener("keydown", handlers.key);
   };
+}
+
+function smoothstep(from, to, x) {
+  const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
+  return t * t * (3 - 2 * t);
 }
 
 function eraWindow(position) {
@@ -217,6 +251,7 @@ function showWork(index) {
   }
 
   const work = describeWork(archive, index);
+  inspector.setAttribute("aria-live", state.held === index ? "polite" : "off"); // hovering would never stop talking
   inspector.hidden = false;
   inspector.classList.toggle("is-held", state.held === index);
   document.getElementById("work-held").hidden = state.held !== index;
@@ -304,6 +339,7 @@ if (import.meta.hot) {
     cleanupControls();
     activeScene?.dispose();
     activeScene = null;
-    islandLabels?.dispose();
+    frame?.dispose();
+    labels?.dispose();
   });
 }

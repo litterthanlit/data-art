@@ -29,6 +29,7 @@ export class FaultField {
     this.object.frustumCulled = false;
     this.uniforms = this.material.uniforms;
     this.seeds = new Float32Array(0);
+    this.count = 0;
     this.catalog = null;
   }
 
@@ -62,6 +63,7 @@ export class FaultField {
       aFamily[i] = families[i];
     }
 
+    this.count = count;
     this.geometry.instanceCount = count;
     this.geometry.setAttribute("aMantle", new THREE.InstancedBufferAttribute(mantle, 3));
     this.geometry.setAttribute("aMechanics", new THREE.InstancedBufferAttribute(mechanics, 3));
@@ -95,15 +97,8 @@ export class FaultField {
   }
 
   setHover(index) {
-    if (index === null || index === undefined || !this.catalog) {
-      this.uniforms.uHover.value = -1;
-      this.uniforms.uHoverFamily.value = -1;
-      this.uniforms.uHasHover.value = 0;
-      return;
-    }
-    this.uniforms.uHover.value = index;
-    this.uniforms.uHoverFamily.value = this.catalog.families[index];
-    this.uniforms.uHasHover.value = 1;
+    this.uniforms.uHover.value = index ?? -1;
+    this.uniforms.uHoverFamily.value = index === null ? -1 : this.catalog.families[index];
   }
 
   setDepthMin(depthKm) {

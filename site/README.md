@@ -15,6 +15,8 @@ npm test        # checks the gallery helpers
 
 - `scripts/build-site.mjs` finds every folder under `projects/` that has a `build` script, builds it with its base path set to `/<folder name>/`, and copies its output to `dist/<folder name>/`.
 - `site/index.html` is the home page template. The build fills in the list of pieces and the count.
+- A piece that has `<!-- next -->` in its `index.html` gets a link to the next piece there, in the order of the home page.
+- Every page gets the tags that give a shared link its title and picture. The address comes from `VERCEL_PROJECT_PRODUCTION_URL`, which Vercel sets, or from `SITE_URL`.
 - `site/pieces.json` sets the order and the wording on the home page. A piece that is not listed there still appears, after the listed ones, with the title and description from its own `index.html`.
 
 ## Adding a piece
@@ -22,7 +24,8 @@ npm test        # checks the gallery helpers
 1. Put it in `projects/<folder name>/` with a `build` script that writes to `dist/`. The folder name becomes the URL, so use lowercase letters, digits and hyphens.
 2. Load its data through `import.meta.env.BASE_URL` (for example `` `${import.meta.env.BASE_URL}data/file.json` ``), never from an absolute path like `/data/file.json`. The site build serves the piece from a sub-path.
 3. Commit its `package-lock.json`. The site build installs with `npm ci`, which fails when the lockfile is missing or out of date.
-4. Optionally add an entry to `site/pieces.json` to place it and word it.
+4. Optionally add `public/preview.jpg`, 1200 by 630 pixels, showing the artwork alone. The home page shows it on hover and shared links use it.
+5. Optionally add an entry to `site/pieces.json` to place it and word it.
 
 ## Deployment
 
