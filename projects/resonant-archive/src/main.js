@@ -6,17 +6,18 @@ import "./styles.css";
 import { describeWork, loadArchive, MissingArchiveError, workVoicings } from "./archive/loadArchive.js";
 import { ResonantAudio } from "./audio/ResonantAudio.js";
 import { ResonantScene } from "./scene/ResonantScene.js";
-import { HarmonicPlate } from "./ui/HarmonicPlate.js";
-import { formatEra, formatVoices, formatYear, scoreUrl } from "./ui/readouts.js";
+import { Portrait } from "./ui/Portrait.js";
+import { formatDate, formatEra, formatVoices, formatYear, scoreUrl, splitTitle } from "./ui/readouts.js";
 
 const SLUG = "resonant-archive";
 const ERA_SPAN = 0.04; // each era window isolates ±4% of the archive by rank
+const phoneQuery = window.matchMedia("(max-width: 560px)");
 const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 const state = { paused: false, mode: "auto", era: null, held: null, labels: true, sound: false };
 
 let activeScene = null;
 let labels = null;
-let plate = null;
+let portrait = null;
 let audio = null;
 let archive = null;
 let sortedYears = null;
@@ -43,7 +44,7 @@ async function boot() {
   audio?.dispose();
 
   labels = new Labels(document.getElementById("islands"), archive.meta.islands, { detailZoom: 70, unit: " works" });
-  plate = new HarmonicPlate(document.getElementById("plate-canvas"));
+  portrait = new Portrait(document.getElementById("portrait"));
 
   const cycleFill = document.getElementById("cycle-fill");
 
@@ -63,7 +64,7 @@ async function boot() {
     },
     onFrame: ({ zoom, cycle }) => {
       const settled = smoothstep(0.65, 0.96, scene.morph) * Math.max(0, 1 - scene.overtone * 2);
-      labels.update(scene, { presence: state.labels ? settled : 0, zoom, blocked: frame.blocked() });
+      labels.update(scene, { presence: state.labels ? settled * (1 - scene.focus) : 0, zoom, blocked: frame.blocked() });
       cycleFill.style.transform = `scaleX(${cycle ?? 0})`;
     },
   });
@@ -72,7 +73,7 @@ async function boot() {
   audio = new ResonantAudio({
     onProgress: (value) => {
       scene.setPlayhead(value);
-      plate.setPlayhead(value);
+      portrait.setPlayhead(value);
     },
   });
   audio.setEnabled(state.sound);
@@ -157,9 +158,6 @@ function wireControls(scene) {
     state.sound = value;
     soundInput.checked = value;
     audio.setEnabled(value);
-    document.getElementById("plate-note").textContent = value
-      ? "16-bar harmonic reduction · sounding"
-      : "16-bar harmonic reduction";
   };
 
   const setEra = (window) => {
@@ -183,8 +181,8 @@ function wireControls(scene) {
     sound: () => setSound(soundInput.checked),
     resize: () => {
       moveIndicator();
-      plate?.draw();
-      scene.setInset(frame.inset);
+      portrait?.redraw();
+      makeRoom();
     },
     motion: () => scene.setReducedMotion(reducedMotionQuery.matches),
     key: (event) => {
@@ -266,6 +264,13 @@ function eraWindow(position) {
   return [at(center - ERA_SPAN), at(center + ERA_SPAN)];
 }
 
+// The sculpture centres itself above the controls, and on a phone above the card too.
+function makeRoom() {
+  const card = document.getElementById("inspector");
+  const covers = phoneQuery.matches && !card.hidden;
+  activeScene?.setInset(covers ? window.innerHeight - card.getBoundingClientRect().top : frame.inset);
+}
+
 function showWork(index, isHeld) {
   const inspector = document.getElementById("inspector");
   const hint = document.getElementById("hint");
@@ -274,6 +279,7 @@ function showWork(index, isHeld) {
     inspector.hidden = true;
     inspector.classList.remove("is-held");
     hint.hidden = false;
+    makeRoom();
     audio?.audition(null, null);
     return;
   }
@@ -284,22 +290,21 @@ function showWork(index, isHeld) {
   inspector.classList.toggle("is-held", state.held === index);
   hint.hidden = true;
 
-  document.getElementById("work-title").textContent = work.title;
+  const { name, code } = splitTitle(work.title);
+  document.getElementById("work-title").textContent = name;
+  document.getElementById("work-code").textContent = code;
   document.getElementById("work-composer").textContent = work.composer;
-  setFact("work-date", work.date);
-  setFact("work-key", work.key);
-  setFact("work-texture", formatVoices(work.voices));
-  setFact("work-tradition", work.place ? `${work.tradition} · ${work.place}` : work.tradition);
+  document.getElementById("work-facts").textContent = [
+    formatDate(work),
+    work.key,
+    formatVoices(work.voices),
+    work.place || work.tradition,
+  ].join(" · ");
   document.getElementById("work-link").href = scoreUrl(work);
 
-  plate.show(archive, index);
+  portrait.show(archive, index);
+  makeRoom();
   audio?.audition(index, workVoicings(archive, index), { loop: Boolean(isHeld) });
-}
-
-function setFact(id, value) {
-  const node = document.getElementById(id);
-  node.textContent = value || "";
-  node.parentElement.hidden = !value;
 }
 
 boot().catch((error) => {

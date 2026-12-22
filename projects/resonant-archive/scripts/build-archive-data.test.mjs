@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { GRAINS, powderOf } from "../src/score/powder.js";
+import { formatDate, splitTitle } from "../src/ui/readouts.js";
 import { sampleWorks } from "./build-archive-data.mjs";
+import { decodeScore, readable } from "./names.mjs";
 import { parseKern, parseKernDuration, parseKernNote, SEGMENTS } from "./parse-kern.mjs";
 
 const SAMPLE_CHORALE = `
@@ -136,4 +139,46 @@ test("sampler skips works with missing data or implausible years", () => {
     { ...synthWork("bad-curve", "Baroque", 0.5, 1730), curve: [0, 1] },
   ];
   assert.deepEqual(sampleWorks(works, 10).map((w) => w.id), ["ok"]);
+});
+
+test("names lose their codes and keep everything else", () => {
+  assert.equal(readable("Xiu4 he2 ba1o (C0037)"), "Xiù hé bāo (C0037)");
+  assert.equal(readable("Herr, ich habe mi&szlig;gehandelt (BWV 330)"), "Herr, ich habe mißgehandelt (BWV 330)");
+  assert.equal(readable("&Agrave; vous"), "À vous");
+  assert.equal(readable("GRANDE | FANTAISIE | pour"), "GRANDE FANTAISIE pour");
+  for (const name of ["Prelude No1", "Sanctus (Rue1006d)", "Rhythm & blues &c;"]) assert.equal(readable(name), name);
+});
+
+test("scores saved in Latin-1 keep their umlauts", () => {
+  assert.equal(decodeScore(new Uint8Array([0x4e, 0xfc, 0x65, 0x72])), "Nüer");
+  assert.equal(decodeScore(new TextEncoder().encode("Nüer – é")), "Nüer – é");
+});
+
+test("the card splits off file numbers and never states a stand-in year", () => {
+  assert.deepEqual(splitTitle("Daolaji (C0283)"), { name: "Daolaji", code: "C0283" });
+  assert.deepEqual(splitTitle("Ich stand auf hohem Berge, (Q0155O.)"), { name: "Ich stand auf hohem Berge", code: "Q0155O." });
+  assert.deepEqual(splitTitle("Gloria Patri (1)"), { name: "Gloria Patri (1)", code: "" });
+  assert.deepEqual(splitTitle("Miserere (BWV 330)"), { name: "Miserere (BWV 330)", code: "" });
+  assert.equal(formatDate({ date: "1885", composer: "Chinese Folk Tradition" }), "Undated");
+  assert.equal(formatDate({ date: "1493", composer: "Pierre de la Rue" }), "c. 1493");
+  assert.equal(formatDate({ date: "c. 1000–1300", composer: "Gregorian Tradition" }), "c. 1000–1300");
+});
+
+test("a score's powder follows its highest notes, with the others beneath", () => {
+  const segments = 4;
+  const voicings = new Uint8Array([48, 60, 0, 0, 50, 72, 0, 0, 48, 66, 0, 0, 60, 0, 0, 0]);
+  const { spots } = powderOf({ segments, voicings }, 0);
+  const near = (part, leads) => {
+    const heights = [];
+    for (let i = 0; i < GRAINS; i += 1) {
+      const [along, height, lead] = spots.subarray(i * 3, i * 3 + 3);
+      if (lead === leads && Math.abs(along - (part + 0.5) / segments) < 0.01) heights.push(height);
+    }
+    return heights.length ? heights.reduce((a, b) => a + b) / heights.length : null;
+  };
+  // 48 is the lowest note (-1) and 72 the highest (1).
+  [0, 1, 0.5, 0].forEach((height, part) => assert.ok(Math.abs(near(part, 1) - height) < 0.03, `top note of part ${part}`));
+  assert.ok(Math.abs(near(0, 0) + 1) < 0.03);
+  assert.equal(near(3, 0), null, "the last part has one note, so nothing runs beneath it");
+  for (let i = 0; i < GRAINS; i += 1) assert.ok(spots[i * 3] >= 0 && spots[i * 3] <= 1);
 });

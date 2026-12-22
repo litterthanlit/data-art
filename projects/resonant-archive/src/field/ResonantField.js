@@ -1,8 +1,10 @@
 import * as THREE from "three";
-import { grainShader, NODES, PER_ROW, REACH } from "./shaders.js";
+import { GRAINS, powderOf } from "../score/powder.js";
+import { grainShader, NODES, PER_ROW, REACH, tuneShader } from "./shaders.js";
 import { SUN, Threads } from "./Threads.js";
 
 const MOST_GRAINS = 720; // on each thread
+const DRAWING = 0.9; // seconds a recalled score takes to draw its tune
 const COIL_RISE = 54 / (5.5 * Math.PI * 2); // the Canon climbs 54 units in five and a half turns
 
 export class ResonantField {
@@ -14,12 +16,12 @@ export class ResonantField {
       uOvertone: 0,
       uCurveScale: 2.3,
       uCoilRise: COIL_RISE,
-      uHover: -1,
       uHasHover: 0,
+      uWork: 0,
+      uDrawn: 0,
       uYearWindow: new THREE.Vector2(-9999, 9999),
       uYearFade: 0,
       uGrain: 0,
-      uGrains: 1,
       uPixels: 1,
       uNudge: new THREE.Vector2(),
       uSun: SUN,
@@ -41,6 +43,19 @@ export class ResonantField {
     });
     this.object = new THREE.Points(this.geometry, this.material);
     this.object.frustumCulled = false;
+
+    this.tune = new THREE.Points(
+      new THREE.BufferGeometry()
+        .setAttribute("aSpot", new THREE.BufferAttribute(new Float32Array(GRAINS * 3), 3))
+        .setAttribute("aDrift", new THREE.BufferAttribute(new Float32Array(GRAINS * 4), 4)),
+      new THREE.ShaderMaterial({ ...tuneShader, defines: this.material.defines, blending: THREE.NoBlending, uniforms: this.uniforms })
+    );
+    this.tune.geometry.setDrawRange(0, GRAINS);
+    this.tune.frustumCulled = false;
+    this.tune.visible = false;
+    this.object.add(this.tune);
+    this.recalled = null;
+    this.drawn = 0;
     this.threads = null;
     this.seeds = new Float32Array(0);
     this.count = 0;
@@ -134,7 +149,6 @@ export class ResonantField {
   setGrains(count, near) {
     const grains = Math.min(MOST_GRAINS, count);
     this.geometry.setDrawRange(0, Math.round(grains));
-    this.uniforms.uGrains.value = grains;
     this.uniforms.uGrain.value = 0.038 * (240 / grains) ** 0.35 * near ** 0.62;
   }
 
@@ -150,8 +164,24 @@ export class ResonantField {
     );
   }
 
+  // Each newly recalled score starts from its thread.
   setHover(work) {
-    this.uniforms.uHover.value = work ?? -1;
+    if (work === this.recalled) return;
+    this.recalled = work;
+    this.tune.visible = work !== null;
+    if (work === null) return;
+    const { spots, drifts } = powderOf(this.archive, work);
+    const { aSpot, aDrift } = this.tune.geometry.attributes;
+    aSpot.copyArray(spots).needsUpdate = true;
+    aDrift.copyArray(drifts).needsUpdate = true;
+    this.uniforms.uWork.value = work;
+    this.drawn = 0;
+  }
+
+  // `focus` falls to 0 as the score is let go, and the tune returns to its thread.
+  drawTune(delta, focus) {
+    this.drawn = Math.min(1, this.drawn + delta / DRAWING);
+    this.uniforms.uDrawn.value = this.drawn * focus;
   }
 
   setEra(window) {
@@ -168,6 +198,8 @@ export class ResonantField {
     this.threads?.dispose();
     this.geometry.dispose();
     this.material.dispose();
+    this.tune.geometry.dispose();
+    this.tune.material.dispose();
   }
 }
 

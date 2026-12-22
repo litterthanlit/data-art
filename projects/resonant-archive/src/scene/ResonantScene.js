@@ -9,6 +9,9 @@ const STATES = {
   overtone: { morph: 1, overtone: 1, label: "Overtone — filaments vibrating as standing waves" },
 };
 
+const SPIN = 0.032;
+const REST = 6; // pixels a pointer may stray and still count as resting
+
 // Installation loop: seconds held in each memory before drifting onward.
 const AUTO_SEQUENCE = [
   ["canon", 18],
@@ -41,7 +44,7 @@ export class ResonantScene extends Sculpture {
       sequence: AUTO_SEQUENCE,
       rest: "harmonic",
       easing: { morph: { rate: 0.68 }, overtone: { rate: 0.92, calm: 0.35 } },
-      orbit: { tilt: 0.16, tiltLimit: 1.1, spin: 0.032, near: 16 },
+      orbit: { tilt: 0.16, tiltLimit: 1.1, spin: SPIN, near: 16 },
       fit: { fov: 46, portraitFov: 62, home: 106, radius: 38, far: 165 },
       pickRadius: 20,
       onHover,
@@ -50,6 +53,7 @@ export class ResonantScene extends Sculpture {
       onFrame,
     });
     this.era = null;
+    this.rested = { x: 0, y: 0 }; // where the pointer was when it found its score
     this.grains = 40; // on each thread, easing to what the picture has room for
     this.frames = 1;
     this.since = 0; // seconds since the picture was last drawn, and the pixels it has moved in them
@@ -75,6 +79,8 @@ export class ResonantScene extends Sculpture {
     this.grains = THREE.MathUtils.damp(this.grains, wanted, 1.6, delta);
     this.field.setGrains(this.grains, this.near);
     u.uCameraZ.value = this.camera.position.z;
+    this.orbit.spin = SPIN * (1 - this.focus);
+    this.field.drawTune(this.calm ? Infinity : delta, this.focus);
     this.since += delta;
     this.travel += this.travelled();
   }
@@ -130,6 +136,15 @@ export class ResonantScene extends Sculpture {
 
   setPlayhead(value) {
     this.field.setPlayhead(value);
+  }
+
+  // A resting pointer keeps its score though the threads drift under it, so the tune can be drawn to its end.
+  pick() {
+    const { hovered, pointer, rested } = this;
+    const rests = Math.hypot(pointer.x - rested.x, pointer.y - rested.y) < REST;
+    if (rests && hovered !== null && this.reachable() && this.visible(hovered)) return hovered;
+    this.rested = { x: pointer.x, y: pointer.y };
+    return super.pick();
   }
 
   reachable() {

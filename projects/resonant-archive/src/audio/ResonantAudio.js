@@ -95,7 +95,7 @@ export class ResonantAudio {
     if (notes.length) {
       this.playChord(notes);
     }
-    this.onProgress(this.step / Math.max(1, this.segments - 1));
+    this.onProgress((this.step + 0.5) / this.segments); // the middle of this part of the score
     this.step += 1;
   }
 
