@@ -327,3 +327,68 @@ body.is-stirred .quiet-exit,
     padding: 0 14px 0 12px;
   }
 }
+
+/* ----------------------------------------------------------------- dock */
+
+.dock {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* In a short window the details scroll rather than cover the controls. */
+aside.inspector {
+  max-height: calc(100dvh - var(--gutter) * 2 - var(--dock-height, 60px) - 8px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+@media (max-width: 560px) {
+  section.dock {
+    column-gap: 6px;
+  }
+
+  .dock > .dock-group {
+    gap: 0;
+  }
+
+  .dock > .segmented {
+    flex: 1 1 100%;
+    order: 1;
+  }
+
+  .segmented label {
+    flex: 1;
+  }
+
+  .segmented label > span {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .dock > :has(input[type="range"]) {
+    order: 2;
+    max-width: 100%;
+  }
+
+  .dock input[type="range"] {
+    flex: 1 1 60px;
+    min-width: 0;
+  }
+
+  aside.inspector {
+    bottom: calc(var(--gutter) + var(--dock-height, 120px) + 8px);
+  }
+
+  .plate-note {
+    display: none;
+  }
+
+  .inspector .caption {
+    gap: 8px;
+    padding: 12px 14px;
+  }
+
+  dl.facts > div {
+    padding: 4px 0;
+  }
+}

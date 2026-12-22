@@ -749,11 +749,18 @@ input {
   display: none;
 }
 
+/* One line that shows as many hints as the dock has room for. */
 .kbd-hints {
   display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
   gap: 10px;
+  min-width: 0;
+  height: 18px;
   margin: 0;
   padding: 0 6px 0 2px;
+  overflow: hidden;
+  line-height: 18px;
   color: var(--faint);
   font-family: var(--mono);
   font-size: 10.5px;
@@ -830,7 +837,6 @@ input {
   .inspector {
     top: auto;
     right: var(--gutter);
-    bottom: 136px;
     left: var(--gutter);
     width: auto;
   }

@@ -30,6 +30,11 @@ export class Frame {
     this.toast.setAttribute("role", "status");
     document.body.append(this.exit, this.toast);
 
+    this.measuring = new ResizeObserver(([dock]) => {
+      document.documentElement.style.setProperty("--dock-height", `${dock.target.offsetHeight}px`);
+    });
+    this.measuring.observe(document.querySelector(".dock"));
+
     this.listening = new AbortController();
     const on = (target, type, handler) => target.addEventListener(type, handler, { signal: this.listening.signal });
     on(this.aboutToggle, "click", () => this.setAbout(!this.aboutOpen));
@@ -140,6 +145,7 @@ export class Frame {
 
   dispose() {
     this.listening.abort();
+    this.measuring.disconnect();
     this.setAbout(false);
     document.body.classList.remove("is-quiet", "is-stirred");
     this.exit.remove();
