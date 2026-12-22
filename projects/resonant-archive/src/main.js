@@ -80,6 +80,7 @@ async function boot() {
   frame = new Frame({
     name: SLUG,
     still: () => scene.still(),
+    setHoverable: (on) => scene.setHoverable(on),
     onQuiet: (on) => {
       scene.setHoverable(!on);
       scene.setInset(frame.inset);
@@ -158,7 +159,7 @@ function wireControls(scene) {
     audio.setEnabled(value);
     document.getElementById("plate-note").textContent = value
       ? "16-bar harmonic reduction · sounding"
-      : "16-bar harmonic reduction · S to listen";
+      : "16-bar harmonic reduction";
   };
 
   const setEra = (window) => {
@@ -281,7 +282,6 @@ function showWork(index, isHeld) {
   inspector.setAttribute("aria-live", state.held === index ? "polite" : "off"); // hovering would never stop talking
   inspector.hidden = false;
   inspector.classList.toggle("is-held", state.held === index);
-  document.getElementById("work-held").hidden = state.held !== index;
   hint.hidden = true;
 
   document.getElementById("work-title").textContent = work.title;

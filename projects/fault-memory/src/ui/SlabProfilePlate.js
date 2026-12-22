@@ -1,12 +1,31 @@
 // Renders a 3x-DPI vertical geological cross-section (0–680 km) around the hovered earthquake,
 // plotting neighbouring hypocenters along the local dipping slab and highlighting its aftershock family.
 
+const DARK = {
+  family: "rgba(248, 198, 128, 0.88)",
+  ring: "rgba(255, 224, 168, 0.85)",
+  held: "#fff5e4",
+  depths: ["210, 214, 224", "224, 142, 68", "214, 72, 62", "164, 58, 126"],
+};
+const PAPER = {
+  family: "rgba(179, 79, 23, 0.9)",
+  ring: "rgba(23, 22, 15, 0.8)",
+  held: "#17160f",
+  depths: ["107, 116, 133", "201, 114, 44", "196, 43, 51", "122, 38, 130"],
+};
+
 export class SlabProfilePlate {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.catalog = null;
     this.index = null;
+    this.colors = DARK;
+  }
+
+  setPaper(on) {
+    this.colors = on ? PAPER : DARK;
+    this.draw();
   }
 
   show(catalog, index) {
@@ -29,8 +48,9 @@ export class SlabProfilePlate {
 
     ctx.save();
     ctx.scale(dpr, dpr);
-    ctx.fillStyle = "#07070b";
-    ctx.fillRect(0, 0, width, height);
+    ctx.clearRect(0, 0, width, height);
+    const { colors } = this;
+    const glow = getComputedStyle(this.canvas).getPropertyValue("--glow");
 
     const { count, mantle, depths, mags, families } = this.catalog;
     const idx = this.index;
@@ -54,13 +74,13 @@ export class SlabProfilePlate {
     ctx.textBaseline = "middle";
     for (const [km, label] of [[0, "0"], [150, "150"], [350, "350"], [660, "660"]]) {
       const y = Math.round(yFor(km)) + 0.5;
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
+      ctx.strokeStyle = `rgb(${glow} / 0.06)`;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(padL, y);
       ctx.lineTo(width - padR, y);
       ctx.stroke();
-      ctx.fillStyle = "rgba(255, 255, 255, 0.34)";
+      ctx.fillStyle = `rgb(${glow} / 0.55)`;
       ctx.fillText(label, padL - 6, y);
     }
 
@@ -96,7 +116,7 @@ export class SlabProfilePlate {
       const y = yFor(depths[i]);
       const r = isFam ? 2.1 : 1.15 + Math.max(0, mags[i] - 5.2) * 0.4;
 
-      ctx.fillStyle = isFam ? "rgba(248, 198, 128, 0.88)" : depthCss(depths[i], 0.52);
+      ctx.fillStyle = isFam ? colors.family : depthCss(colors.depths, depths[i]);
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
@@ -107,13 +127,13 @@ export class SlabProfilePlate {
     const hyPx = yFor(depths[idx]);
     const magR = 3.2 + Math.max(0, mags[idx] - 5.0) * 1.1;
 
-    ctx.strokeStyle = "rgba(255, 224, 168, 0.85)";
+    ctx.strokeStyle = colors.ring;
     ctx.lineWidth = 1.25;
     ctx.beginPath();
     ctx.arc(hxPx, hyPx, magR + 2.5, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.fillStyle = "#fff5e4";
+    ctx.fillStyle = colors.held;
     ctx.beginPath();
     ctx.arc(hxPx, hyPx, Math.min(3.5, magR * 0.65), 0, Math.PI * 2);
     ctx.fill();
@@ -122,10 +142,8 @@ export class SlabProfilePlate {
   }
 }
 
-function depthCss(km, alpha) {
-  const d = Math.min(1, Math.max(0, km) / 680);
-  if (d < 0.22) return `rgba(210, 214, 224, ${alpha})`;
-  if (d < 0.52) return `rgba(224, 142, 68, ${alpha})`;
-  if (d < 0.78) return `rgba(214, 72, 62, ${alpha})`;
-  return `rgba(164, 58, 126, ${alpha})`;
+function depthCss([crust, upper, middle, deep], km) {
+  const d = Math.max(0, km) / 680;
+  const color = d < 0.22 ? crust : d < 0.52 ? upper : d < 0.78 ? middle : deep;
+  return `rgba(${color}, 0.52)`;
 }

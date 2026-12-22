@@ -1,0 +1,30 @@
+/* The colours of a page drawn on paper. A piece adds its own accent. */
+
+:root[data-paper] {
+  color-scheme: light;
+  --bg: #fcfbf8;
+  --surface: rgba(255, 255, 255, 0.86);
+  --surface-solid: #ffffff;
+  --surface-raised: #f0ede6;
+  --surface-hover: #e8e4db;
+  --sheet: rgba(255, 255, 255, 0.95);
+  --label: rgba(255, 255, 255, 0.88);
+  --well: #fdfcfa;
+  --glow: 24 20 10;
+  --line: rgb(var(--glow) / 0.1);
+  --line-strong: rgb(var(--glow) / 0.2);
+  --ink: #17160f;
+  --copy: #3b382f;
+  --soft: #4a473d;
+  --muted: #56534a;
+  --faint: #6a665b;
+  --accent: #17160f;
+  --warn: #b3261e;
+  --drop: rgba(60, 50, 30, 0.14);
+  --drop-near: rgba(60, 50, 30, 0.1);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 420ms;
+}

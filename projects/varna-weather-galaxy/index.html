@@ -13,6 +13,11 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23030308'/%3E%3Cg fill='none' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M16 6.5a9.5 9.5 0 0 0 0 19' stroke='%232b62f0'/%3E%3Cpath d='M16 6.5a9.5 9.5 0 0 1 0 19' stroke='%23ff8b2e'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='2.4' fill='%23ffe6c4'/%3E%3C/svg%3E"
     />
     <title>Varna Weather Galaxy</title>
+    <script>
+      try {
+        document.documentElement.toggleAttribute("data-paper", localStorage.getItem("paper") === "on");
+      } catch {}
+    </script>
   </head>
   <body>
     <main id="stage" aria-label="Varna Weather Galaxy 3D artwork" aria-describedby="keys">
@@ -105,7 +110,7 @@
             </div>
             <div>
               <dt>Light</dt>
-              <dd>Rain makes an hour spark, and humid air loosens it into mist. The bright trail is the hour being read, which is also what you hear.</dd>
+              <dd>Rain makes an hour spark, and humid air loosens it into mist. The trail is the hour being read, which is also what you hear.</dd>
             </div>
             <div>
               <dt>Views</dt>
@@ -142,7 +147,11 @@
         <div class="caption">
           <div class="caption-head">
             <h2 id="day-title"></h2>
-            <span id="day-held" class="badge" hidden>Held</span>
+            <button id="card-close" class="icon-button card-close" type="button" aria-label="Close details">
+              <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                <path d="M4.2 4.2 11.8 11.8M11.8 4.2 4.2 11.8" />
+              </svg>
+            </button>
           </div>
           <dl class="facts">
             <div><dt>Air</dt><dd id="day-air"></dd></div>
@@ -201,6 +210,12 @@
           <input id="sound" type="checkbox" role="switch" aria-keyshortcuts="S" />
           <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
           <span>Sound</span>
+        </label>
+
+        <label class="switch">
+          <input id="paper" type="checkbox" role="switch" aria-keyshortcuts="B" />
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          <span>Paper</span>
         </label>
 
         <span class="divider" aria-hidden="true"></span>

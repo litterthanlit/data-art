@@ -5,6 +5,7 @@ import { LENSES } from "./lenses.js";
 import { fragmentShader, vertexShader } from "./shaders.js";
 
 const LENS_EASE = 3.2;
+const LIGHT_VEIL = 0.5;
 
 export class GalaxyField {
   constructor() {
@@ -39,7 +40,8 @@ export class GalaxyField {
         uViewScale: { value: 1 },
         uViewport: { value: new THREE.Vector2(1, 1) },
         uCameraZ: { value: 92 },
-        uVeil: { value: 0.5 },
+        uVeil: { value: LIGHT_VEIL },
+        uPaper: { value: 0 },
       },
     });
     this.uniforms = this.material.uniforms;
@@ -106,12 +108,23 @@ export class GalaxyField {
   }
 
   setLens(name) {
+    this.lensName = name;
     const order = ["temperature", "humidity", "pressure", "wind"];
     this.lens = {
       weights: new THREE.Vector4(...order.map((key) => (key === name ? 1 : 0))),
       rain: name === "rain" ? 1 : 0,
-      ramp: LENSES[name].ramp.map((hex) => new THREE.Color(hex)),
+      ramp: LENSES[name][this.uniforms.uPaper.value ? "ink" : "ramp"].map((hex) => new THREE.Color(hex)),
     };
+  }
+
+  // Light adds up to a glow. Ink darkens what is under it.
+  setPaper(on) {
+    const { uniforms } = this;
+    this.material.blendSrc = on ? THREE.DstColorFactor : THREE.OneFactor;
+    uniforms.uPaper.value = on ? 1 : 0;
+    uniforms.uVeil.value = on ? 1 : LIGHT_VEIL;
+    this.setLens(this.lensName);
+    uniforms.uRamp.value.forEach((color, i) => color.copy(this.lens.ramp[i]));
   }
 
   // `hours` is [first, end), or null for the whole record.

@@ -143,7 +143,10 @@ void main() {
 export const shardFragmentShader = /* glsl */ `
 uniform float uHasHover;
 uniform float uCameraZ;
+uniform float uPaper;   // 0 = lit in the dark, 1 = ink on paper
+uniform vec3 uSheet;    // the colour of the paper
 
+const vec3 INK = vec3(0.012, 0.01, 0.008);
 const float VEIL = 0.5; // how much of the pale rim light covers a facet seen face on
 
 varying vec3 vViewPos;
@@ -193,7 +196,7 @@ void main() {
   vec3 lit = albedo * (0.09 + (1.0 - VEIL) * 0.5 + diffKey * 0.92 + diffRim * 0.24);
   lit += albedo * magmaCol * diffMagma * (0.28 + vDepthNorm * 0.68);
   lit += specTint * specKey * (0.38 + vMagNorm * 0.32);
-  lit += mix(vec3(0.42, 0.48, 0.62), vec3(0.88, 0.18, 0.14), smoothstep(0.1, 0.65, vDepthNorm)) * fresnel * (0.22 + vDepthNorm * 0.38);
+  lit += mix(vec3(0.42, 0.48, 0.62), vec3(0.88, 0.18, 0.14), smoothstep(0.1, 0.65, vDepthNorm)) * fresnel * (0.22 + vDepthNorm * 0.38) * mix(1.0, 0.3, uPaper);
 
   // Deep-focus subsurface magma glow along grazed crystal edges
   float magmaCore = smoothstep(0.36, 0.94, vDepthNorm) * (0.14 + 0.42 * fresnel) + pow(vMagNorm, 2.5) * 0.28;
@@ -201,24 +204,28 @@ void main() {
 
   // Crisp incandescent pale-gold elastic S-wave ring
   if (vShock > 0.01) {
-    lit += vec3(1.55, 0.98, 0.36) * vShock * (0.85 + fresnel * 0.75);
+    vec3 gold = lit + vec3(1.55, 0.98, 0.36) * vShock * (0.85 + fresnel * 0.75);
+    lit = mix(gold, mix(lit, INK, min(1.0, vShock)), uPaper);
   }
 
   // Hover & real aftershock-family emphasis
   float dim = mix(1.0, mix(0.24, 1.0, step(0.1, vHighlight)), uHasHover);
   if (vHighlight > 0.8) {
-    lit = mix(lit, vec3(1.35, 1.15, 0.82), 0.55 * uHasHover);
+    lit = mix(lit, mix(vec3(1.35, 1.15, 0.82), INK, uPaper), mix(0.55, 0.9, uPaper) * uHasHover);
   } else if (vHighlight > 0.3) {
-    lit = mix(lit, lit * 1.32 + vec3(0.88, 0.52, 0.16) * (0.26 + fresnel * 0.38), uHasHover);
+    vec3 ember = lit * 1.32 + vec3(0.88, 0.52, 0.16) * (0.26 + fresnel * 0.38);
+    lit = mix(lit, mix(ember, vec3(0.5, 0.09, 0.008), uPaper), uHasHover);
   }
 
   // Exponential subterranean atmospheric depth fog toward #030307 linear ground
   float fog = 1.0 - smoothstep(uCameraZ - 32.0, uCameraZ + 52.0, dist);
   vec3 ground = vec3(0.0009, 0.0009, 0.0021);
-  vec3 finalColor = mix(ground, lit * dim, clamp(fog * 0.88 + 0.12, 0.0, 1.0));
+  float near = clamp(fog * 0.88 + 0.12, 0.0, 1.0);
 
-  gl_FragColor = vec4(finalColor, 1.0);
+  gl_FragColor = vec4(mix(mix(ground, lit * dim, near), lit, uPaper), 1.0);
   #include <tonemapping_fragment>
+  // Paper is no light in the scene, so shards fade into it after the tone curve.
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(uSheet, gl_FragColor.rgb, sqrt(near) * dim), uPaper);
   #include <colorspace_fragment>
 }
 `;
@@ -262,6 +269,7 @@ void main() {
 export const slabFragmentShader = /* glsl */ `
 uniform float uOpacity;
 uniform float uDepthMin;
+uniform float uPaper;
 
 varying vec3 vNormal;
 varying vec3 vViewPos;
@@ -285,7 +293,9 @@ void main() {
   vec3 wave = vec3(1.35, 0.96, 0.48) * vShock * 0.95;
   float alpha = uOpacity * (0.15 + fresnel * 0.34 + vShock * 0.42);
 
-  gl_FragColor = vec4(base + wave, clamp(alpha, 0.0, 0.88));
+  // On paper the curtain is a thin wash of its own colour.
+  vec3 wash = mix(geothermalAlbedo(d), vec3(0.03, 0.025, 0.02), min(1.0, vShock));
+  gl_FragColor = vec4(mix(base + wave, wash, uPaper), clamp(alpha * mix(1.0, 0.6, uPaper), 0.0, 0.88));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }

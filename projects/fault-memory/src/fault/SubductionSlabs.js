@@ -20,6 +20,7 @@ export class SubductionSlabs {
         uOpacity: { value: 1 },
         uDepthMin: { value: 0 },
         uWaves: { value: defaultWaves },
+        uPaper: { value: 0 },
       },
     });
     this.object = new THREE.Mesh(this.geometry, this.material);
