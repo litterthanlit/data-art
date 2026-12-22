@@ -869,33 +869,6 @@ input {
   display: none;
 }
 
-/* One line that shows as many hints as the dock has room for. */
-.kbd-hints {
-  display: flex;
-  flex: 1 1 0;
-  flex-wrap: wrap;
-  gap: 10px;
-  min-width: 0;
-  height: 18px;
-  margin: 0;
-  padding: 0 6px 0 2px;
-  overflow: hidden;
-  line-height: 18px;
-  color: var(--faint);
-  font-family: var(--mono);
-  font-size: 10.5px;
-  white-space: nowrap;
-}
-
-.kbd-hints kbd {
-  padding: 1px 4px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  color: var(--muted);
-  font-family: inherit;
-  font-size: 10px;
-}
-
 @keyframes scan {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(340%); }
@@ -909,12 +882,6 @@ input {
 @keyframes rise {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
-}
-
-@media (max-width: 1180px) {
-  .kbd-hints {
-    display: none;
-  }
 }
 
 @media (max-width: 860px) {

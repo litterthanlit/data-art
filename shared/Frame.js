@@ -49,6 +49,7 @@ export class Frame {
     on(window, "pointerdown", () => this.stir());
     on(document, "fullscreenchange", () => {
       if (!document.fullscreenElement) this.setQuiet(false);
+      else if (!this.quiet) document.exitFullscreen(); // quiet view ended before full screen had begun
     });
     on(document, "visibilitychange", () => this.keepAwake());
     // A control chosen with a pointer gives the keyboard back to the artwork. One reached with Tab keeps it.
