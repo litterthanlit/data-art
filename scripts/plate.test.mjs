@@ -21,6 +21,16 @@ test("a picture is passed on and cached", async () => {
   assert.match(answer.headers.get("cache-control"), /s-maxage=\d+/);
 });
 
+test("a picture narrower than the usual width is asked for smaller", async () => {
+  globalThis.fetch = async (url) =>
+    url.includes("/full/400,/")
+      ? new Response("small", { headers: { "content-type": "image/jpeg" } })
+      : new Response("refused", { status: 403, headers: { "content-type": "image/jpeg" } });
+  const answer = await ask(ID);
+  assert.equal(answer.status, 200);
+  assert.equal(await answer.text(), "small");
+});
+
 test("only a museum image id is ever fetched", async () => {
   globalThis.fetch = () => assert.fail("nothing should be fetched");
   for (const image of ["", "../../secret", `${ID}/../x`, "https://example.com/"]) {
