@@ -16,8 +16,8 @@ import {
 } from "./shaders/elements.js";
 
 const MAX_STRANDS = 6000;
-const MAX_CLOSE_STRANDS = 96;
-const CLOSE = 0.8; // height over distance at which a figure needs the fine mesh
+const MAX_CLOSE_STRANDS = 144;
+const CLOSE = 0.35; // height over distance at which a figure needs the fine mesh
 const DROPLETS_PER_DAY = 56;
 const MAX_DROPLETS = 90 * DROPLETS_PER_DAY;
 const RAINDROPS = 2600;
@@ -108,7 +108,7 @@ export class World {
     const stroke = (across, along, max) =>
       new THREE.Mesh(instanced(new THREE.PlaneGeometry(2, 1, across, along).translate(0, 0.5, 0), max), paint);
     this.strokes = stroke(3, 76, MAX_STRANDS);
-    this.closeStrokes = stroke(10, 240, MAX_CLOSE_STRANDS);
+    this.closeStrokes = stroke(6, 240, MAX_CLOSE_STRANDS);
     this.splatter = new THREE.Mesh(
       instanced(new THREE.PlaneGeometry(2, 2), MAX_DROPLETS),
       new THREE.ShaderMaterial({

@@ -41,6 +41,6 @@ These apply to this piece and to the ones after it.
 
 ## Known limits
 
-- Frame rate was not measured on a physical GPU. Each pass draws 0.3 to 0.5 million triangles, and resolution drops by itself when frames take longer than 24 ms.
+- Frame rate was not measured on a physical GPU. Each pass draws 0.3 to 0.9 million triangles, the most when a storm fills the view, and resolution drops by itself when frames take longer than 24 ms.
 - Room mode syncs windows in one browser on one computer.
 - The record is a reanalysis of hourly weather at one point, not a station log.
