@@ -25,6 +25,7 @@ uniform float uOvertone;    // 0 = anchored filaments, 1 = standing-wave current
 uniform float uRibbonScale; // local Spiral Array filament length scale
 uniform float uRibbonWidth; // base half-width in world units
 uniform float uHover;       // hovered or held work index, -1 for none
+uniform float uHasHover;    // eases 0 to 1 while a work is recalled
 uniform vec2 uYearWindow;   // visible year range
 uniform float uYearFade;    // 0 = show all eras
 uniform float uViewScale;   // viewport height / 900
@@ -71,7 +72,7 @@ void main() {
     sin(anchor.x * 0.06 - bt * 0.7)
   ) * 0.34;
 
-  float scale = uRibbonScale * (1.0 + isHover * 0.72 + uOvertone * 0.55);
+  float scale = uRibbonScale * (1.0 + isHover * uHasHover * 0.72 + uOvertone * 0.55);
   vec3 spinePos = anchor + aCurve * scale;
   vec3 tangent = aTangent;
 
@@ -103,7 +104,7 @@ void main() {
   float taper = 0.16 + 0.84 * pow(sin(clamp(aAlong, 0.0, 1.0) * 3.14159265), 0.45);
   float voiceScale = 0.68 + clamp(voices, 1.0, 6.0) * 0.10;
   float minWorld = max(0.022, (-mv.z) * 0.00095 / max(0.5, uViewScale));
-  float halfWidth = max(minWorld, uRibbonWidth * taper * voiceScale * (1.0 + isHover * 2.1 + uOvertone * 0.18));
+  float halfWidth = max(minWorld, uRibbonWidth * taper * voiceScale * (1.0 + isHover * uHasHover * 2.1 + uOvertone * 0.18));
 
   mv.xy += perp * aSide * halfWidth;
 
@@ -172,7 +173,7 @@ void main() {
     pulse = exp(-dist * dist * 90.0);
   }
 
-  color = mix(color, vec3(1.0, 0.96, 0.88), vGlow * (0.28 + pulse * 0.65));
+  color = mix(color, vec3(1.0, 0.96, 0.88), vGlow * uHasHover * (0.28 + pulse * 0.65));
 
   float depthFade = mix(uDepthFloor, 1.0, smoothstep(uCameraZ + 50.0, uCameraZ - 34.0, vDepth));
   float dim = mix(1.0, mix(0.26, 1.7 + pulse * 0.7, vGlow), uHasHover);

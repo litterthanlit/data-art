@@ -1,23 +1,26 @@
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
+import { Frame } from "../../../shared/Frame.js";
+import { Labels } from "../../../shared/Labels.js";
 import "./styles.css";
 import { describeWork, loadArchive, MissingArchiveError, workVoicings } from "./archive/loadArchive.js";
 import { ResonantAudio } from "./audio/ResonantAudio.js";
 import { ResonantScene } from "./scene/ResonantScene.js";
 import { HarmonicPlate } from "./ui/HarmonicPlate.js";
-import { IslandLabels } from "./ui/IslandLabels.js";
 import { formatEra, formatVoices, formatYear, scoreUrl } from "./ui/readouts.js";
 
+const SLUG = "resonant-archive";
 const ERA_SPAN = 0.04; // each era window isolates ±4% of the archive by rank
 const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 const state = { paused: false, mode: "auto", era: null, held: null, labels: true, sound: false };
 
 let activeScene = null;
-let islandLabels = null;
+let labels = null;
 let plate = null;
 let audio = null;
 let archive = null;
 let sortedYears = null;
+let frame = null;
 let cleanupControls = () => {};
 let bootRun = 0;
 let bootController = null;
@@ -35,11 +38,11 @@ async function boot() {
 
   cleanupControls();
   activeScene?.dispose();
-  islandLabels?.dispose();
+  frame?.dispose();
+  labels?.dispose();
   audio?.dispose();
 
-  islandLabels = new IslandLabels(document.getElementById("islands"), archive.meta.islands);
-  islandLabels.setEnabled(state.labels);
+  labels = new Labels(document.getElementById("islands"), archive.meta.islands, { detailZoom: 70, unit: " works" });
   plate = new HarmonicPlate(document.getElementById("plate-canvas"));
 
   const cycleFill = document.getElementById("cycle-fill");
@@ -58,9 +61,10 @@ async function boot() {
       document.getElementById("phase-name").textContent = name;
       document.getElementById("phase").textContent = description;
     },
-    onFrame: (frame) => {
-      islandLabels.update(scene, frame);
-      cycleFill.style.transform = `scaleX(${frame.cycle ?? 0})`;
+    onFrame: ({ zoom, cycle }) => {
+      const settled = smoothstep(0.65, 0.96, scene.morph) * Math.max(0, 1 - scene.overtone * 2);
+      labels.update(scene, { presence: state.labels ? settled : 0, zoom, blocked: frame.blocked() });
+      cycleFill.style.transform = `scaleX(${cycle ?? 0})`;
     },
   });
   activeScene = scene;
@@ -73,6 +77,15 @@ async function boot() {
   });
   audio.setEnabled(state.sound);
 
+  frame = new Frame({
+    name: SLUG,
+    still: () => scene.still(),
+    onQuiet: (on) => {
+      scene.setHoverable(!on);
+      scene.setInset(frame.inset);
+    },
+  });
+  scene.setInset(frame.inset);
   scene.setReducedMotion(reducedMotionQuery.matches);
   scene.load(archive);
   scene.setMode(state.mode);
@@ -85,6 +98,12 @@ async function boot() {
   document.getElementById("stat-works").textContent = archive.count.toLocaleString();
   document.getElementById("stat-chords").textContent = (archive.count * archive.segments).toLocaleString();
   document.getElementById("stat-span").textContent = `${formatYear(first)} – ${formatYear(last)}`;
+  const { traditions, repos, islands, sourceUrl } = archive.meta;
+  document.getElementById("about-catalog").textContent =
+    `${archive.count.toLocaleString()} scores · ${traditions.length} traditions · ${repos.length} source collections`;
+  document.getElementById("about-structure").textContent =
+    `${islands.length} regions, each named from the works inside it`;
+  document.getElementById("about-source").href = sourceUrl;
   window.requestAnimationFrame(() => document.getElementById("loader").classList.add("is-done"));
 }
 
@@ -98,6 +117,7 @@ function showProgress(fraction) {
 function wireControls(scene) {
   const pauseButton = document.getElementById("pause");
   const resetButton = document.getElementById("reset");
+  const recallButton = document.getElementById("recall");
   const modeInputs = [...document.querySelectorAll('input[name="mode"]')];
   const eraInput = document.getElementById("era");
   const eraAll = document.getElementById("era-all");
@@ -130,7 +150,6 @@ function wireControls(scene) {
   const setLabels = (value) => {
     state.labels = value;
     labelsInput.checked = value;
-    islandLabels.setEnabled(value);
   };
 
   const setSound = (value) => {
@@ -154,7 +173,8 @@ function wireControls(scene) {
       state.paused = !state.paused;
       updatePause();
     },
-    reset: () => scene.resetView(),
+    reset: () => scene.orbit.reset(),
+    recall: () => scene.recall(),
     mode: (event) => setMode(event.target.value),
     era: () => setEra(eraWindow(Number(eraInput.value) / 100)),
     eraAll: () => setEra(null),
@@ -163,40 +183,43 @@ function wireControls(scene) {
     resize: () => {
       moveIndicator();
       plate?.draw();
+      scene.setInset(frame.inset);
     },
     motion: () => scene.setReducedMotion(reducedMotionQuery.matches),
     key: (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.target.closest?.("input[type=range]") && event.key.startsWith("Arrow")) return;
+      if (frame.key(event)) return;
       const modes = { 1: "auto", 2: "canon", 3: "harmonic", 4: "overtone" };
       const actions = {
         " ": handlers.pause,
         r: handlers.reset,
-        R: handlers.reset,
+        n: handlers.recall,
         Escape: () => scene.select(null),
-        ArrowLeft: () => scene.rotateBy(-0.12, 0),
-        ArrowRight: () => scene.rotateBy(0.12, 0),
-        ArrowUp: () => scene.rotateBy(0, -0.1),
-        ArrowDown: () => scene.rotateBy(0, 0.1),
-        "+": () => scene.zoomBy(0.88),
-        "=": () => scene.zoomBy(0.88),
-        "-": () => scene.zoomBy(1.14),
+        ArrowLeft: () => scene.orbit.nudge(0, -0.12),
+        ArrowRight: () => scene.orbit.nudge(0, 0.12),
+        ArrowUp: () => scene.orbit.nudge(-0.1, 0),
+        ArrowDown: () => scene.orbit.nudge(0.1, 0),
+        "+": () => scene.orbit.zoomBy(0.88),
+        "=": () => scene.orbit.zoomBy(0.88),
+        "-": () => scene.orbit.zoomBy(1.14),
         l: () => setLabels(!state.labels),
-        L: () => setLabels(!state.labels),
         s: () => setSound(!state.sound),
-        S: () => setSound(!state.sound),
       };
-      if (event.key in modes) {
-        setMode(modes[event.key]);
-      } else if (event.key in actions) {
-        if (event.key === " " && event.target.closest?.("button, input")) return;
+      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+      if (key in modes) {
+        setMode(modes[key]);
+      } else if (key in actions) {
+        if (key === " " && event.target.closest?.("button, input")) return;
         event.preventDefault();
-        actions[event.key]();
+        actions[key]();
       }
     },
   };
 
   pauseButton.addEventListener("click", handlers.pause);
   resetButton.addEventListener("click", handlers.reset);
+  recallButton.addEventListener("click", handlers.recall);
   modeInputs.forEach((input) => input.addEventListener("change", handlers.mode));
   eraInput.addEventListener("input", handlers.era);
   eraAll.addEventListener("click", handlers.eraAll);
@@ -216,6 +239,7 @@ function wireControls(scene) {
   return () => {
     pauseButton.removeEventListener("click", handlers.pause);
     resetButton.removeEventListener("click", handlers.reset);
+    recallButton.removeEventListener("click", handlers.recall);
     modeInputs.forEach((input) => input.removeEventListener("change", handlers.mode));
     eraInput.removeEventListener("input", handlers.era);
     eraAll.removeEventListener("click", handlers.eraAll);
@@ -225,6 +249,11 @@ function wireControls(scene) {
     reducedMotionQuery.removeEventListener("change", handlers.motion);
     window.removeEventListener("keydown", handlers.key);
   };
+}
+
+function smoothstep(from, to, x) {
+  const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
+  return t * t * (3 - 2 * t);
 }
 
 function eraWindow(position) {
@@ -288,6 +317,7 @@ if (import.meta.hot) {
     audio?.dispose();
     activeScene?.dispose();
     activeScene = null;
-    islandLabels?.dispose();
+    frame?.dispose();
+    labels?.dispose();
   });
 }

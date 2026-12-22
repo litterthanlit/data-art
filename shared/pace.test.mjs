@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Pace } from "../src/world/Pace.js";
+import { Pace } from "./Pace.js";
 
 // A machine that needs `fixed + fill * scale²` seconds a frame, shown on whole refreshes of a display.
 function run(pace, frames, { hertz = 60, fixed = 0.002, fill }) {

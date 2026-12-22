@@ -37,6 +37,7 @@ uniform float uTremor;         // 0 = calm, 1 = active elastic S-wave replay
 uniform float uDepthMin;       // Depth Peeler threshold in km (0 = show all)
 uniform float uHover;          // hovered or held event index, -1 for none
 uniform float uHoverFamily;    // hovered event's aftershock family id, -1 for none
+uniform float uHasHover;       // eases 0 to 1 while something is recalled
 uniform vec3 uWaves[6];        // 6 real historic megathrust hypocenters
 
 attribute vec3 aMantle;
@@ -46,7 +47,6 @@ attribute vec3 aSlabTangent;
 attribute vec4 aProps;         // x=depthKm, y=mag, z=index, w=seed
 attribute float aFamily;
 
-varying vec3 vWorldNormal;
 varying vec3 vViewPos;
 varying float vDepthNorm;
 varying float vMagNorm;
@@ -117,12 +117,11 @@ void main() {
 
   // Energy-scaled crystalline shard size with crisp crevices between mineral facets.
   float baseScale = (0.20 + pow(magNorm, 2.0) * 1.05) * (0.82 + seed * 0.36);
-  baseScale *= (1.0 + isHover * 1.45 + isFamily * 0.42 + shock * 0.35);
+  baseScale *= (1.0 + (isHover * 1.45 + isFamily * 0.42) * uHasHover + shock * 0.35);
   baseScale *= peel;
 
-  // Transform local chiseled crystal vertex & flat facet normal into organism space.
+  // Transform the chiseled crystal corner into organism space.
   vec3 localOffset = (T2 * position.x + N * position.y + B2 * position.z) * baseScale;
-  vec3 localNormal = normalize(T2 * normal.x + N * normal.y + B2 * normal.z);
 
   vec3 pos = center + localOffset;
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
@@ -131,7 +130,6 @@ void main() {
   // Bring hovered rupture cleanly to foreground depth so surrounding rock never occludes it.
   gl_Position.z = mix(gl_Position.z, -gl_Position.w * 0.998, isHover);
 
-  vWorldNormal = normalize(mat3(modelViewMatrix) * localNormal);
   vViewPos = -mv.xyz;
   vDepthNorm = depthNorm;
   vMagNorm = magNorm;
@@ -145,7 +143,8 @@ export const shardFragmentShader = /* glsl */ `
 uniform float uHasHover;
 uniform float uCameraZ;
 
-varying vec3 vWorldNormal;
+const float VEIL = 0.5; // how much of the pale rim light covers a facet seen face on
+
 varying vec3 vViewPos;
 varying float vDepthNorm;
 varying float vMagNorm;
@@ -158,7 +157,10 @@ ${geothermalPalette}
 void main() {
   if (vPeel < 0.02) discard;
 
-  vec3 N = normalize(vWorldNormal);
+  // Flat facet normal, read from the surface so corners can be shared between facets. The shard is lit
+  // from within: light falls on the side turned away, and a pale rim veils every facet.
+  vec3 facing = normalize(cross(dFdx(vViewPos), dFdy(vViewPos)));
+  vec3 N = -facing;
   vec3 V = normalize(vViewPos);
   float dist = length(vViewPos);
 
@@ -181,7 +183,7 @@ void main() {
   // 3. Cool obsidian back-rim light separating crystal silhouettes from pitch black
   vec3 Lrim = normalize(vec3(-0.68, 0.25, -0.68));
   float diffRim = max(dot(N, Lrim), 0.0);
-  float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+  float fresnel = mix(pow(1.0 - max(dot(facing, V), 0.0), 3.2), 1.0, VEIL);
 
   // Specular tinted by mineral depth so deep crimson obsidian stays rich and never washes pink.
   vec3 specTint = mix(vec3(0.72, 0.78, 0.88), vec3(0.95, 0.34, 0.16), smoothstep(0.08, 0.65, vDepthNorm));
@@ -204,9 +206,9 @@ void main() {
   // Hover & real aftershock-family emphasis
   float dim = mix(1.0, mix(0.24, 1.0, step(0.1, vHighlight)), uHasHover);
   if (vHighlight > 0.8) {
-    lit = mix(lit, vec3(1.35, 1.15, 0.82), 0.55);
+    lit = mix(lit, vec3(1.35, 1.15, 0.82), 0.55 * uHasHover);
   } else if (vHighlight > 0.3) {
-    lit = lit * 1.32 + vec3(0.88, 0.52, 0.16) * (0.26 + fresnel * 0.38);
+    lit = mix(lit, lit * 1.32 + vec3(0.88, 0.52, 0.16) * (0.26 + fresnel * 0.38), uHasHover);
   }
 
   // Exponential subterranean atmospheric depth fog toward #030307 linear ground

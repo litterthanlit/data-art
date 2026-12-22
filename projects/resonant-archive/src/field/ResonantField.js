@@ -36,6 +36,7 @@ export class ResonantField {
     this.object.frustumCulled = false;
     this.uniforms = this.material.uniforms;
     this.seeds = new Float32Array(0);
+    this.count = 0;
     this.archive = null;
   }
 
@@ -201,6 +202,7 @@ export class ResonantField {
     this.geometry.setIndex(new THREE.BufferAttribute(indices, 1));
 
     this.archive = archive;
+    this.count = count;
     this.seeds = seeds;
   }
 
@@ -218,7 +220,6 @@ export class ResonantField {
 
   setHover(work) {
     this.uniforms.uHover.value = work ?? -1;
-    this.uniforms.uHasHover.value = work === null || work === undefined ? 0 : 1;
   }
 
   setEra(window) {

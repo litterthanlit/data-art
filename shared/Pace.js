@@ -2,11 +2,12 @@
 // `scale` has changed.
 const WINDOW = 45; // frames in one judgement
 const SMOOTH = 0.024; // seconds
-const LEAST = 0.42;
 const LONGEST_WAIT = 240; // windows
 
 export class Pace {
-  constructor() {
+  // `least` is the smallest scale to try, so a screen with few pixels never turns to blocks.
+  constructor({ least = 0.42 } = {}) {
+    this.least = least;
     this.scale = 1;
     this.frames = [];
     this.probe = null; // a deep cut on trial: { scale, pace } from before it
@@ -39,10 +40,10 @@ export class Pace {
       if (this.raisedFrom !== null) {
         this.scale = this.raisedFrom;
         this.wait = Math.min(this.wait * 2, LONGEST_WAIT);
-      } else if (this.scale > LEAST) {
+      } else if (this.scale > this.least) {
         // Cut deep, because a display shows only whole refreshes and a small cut can look like none.
         this.probe = { scale: this.scale, pace };
-        this.scale = Math.max(LEAST, this.scale * 0.6);
+        this.scale = Math.max(this.least, this.scale * 0.6);
       }
       this.raisedFrom = null;
       this.good = 0;

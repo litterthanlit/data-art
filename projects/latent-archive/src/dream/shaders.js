@@ -3,7 +3,8 @@ const noise = /* glsl */ `
 vec4 permute(vec4 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
 vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
 
-float snoise(vec3 v) {
+// Value in w, slope in xyz.
+vec4 snoise(vec3 v) {
   const vec2 C = vec2(1.0 / 6.0, 1.0 / 3.0);
   const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
   vec3 i = floor(v + dot(v, C.yyy));
@@ -42,23 +43,21 @@ float snoise(vec3 v) {
   vec4 norm = taylorInvSqrt(vec4(dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3)));
   p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
   vec4 m = max(0.6 - vec4(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), 0.0);
-  m = m * m;
-  return 42.0 * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
+  vec4 m2 = m * m;
+  vec4 m4 = m2 * m2;
+  vec4 along = vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3));
+  vec4 fall = -8.0 * m2 * m * along;
+  vec3 slope = fall.x * x0 + fall.y * x1 + fall.z * x2 + fall.w * x3
+    + m4.x * p0 + m4.y * p1 + m4.z * p2 + m4.w * p3;
+  return 42.0 * vec4(slope, dot(m4, along));
 }
 
+// The curl of three noise fields, from their exact slopes: three noise reads instead of twelve.
 vec3 curl(vec3 p) {
-  const float e = 0.1;
-  vec3 dx = vec3(e, 0.0, 0.0);
-  vec3 dy = vec3(0.0, e, 0.0);
-  vec3 dz = vec3(0.0, 0.0, e);
-  vec3 a = vec3(snoise(p), snoise(p + vec3(31.4, 17.1, 7.7)), snoise(p + vec3(-13.3, 47.9, 23.1)));
-  vec3 ax = vec3(snoise(p + dx), snoise(p + dx + vec3(31.4, 17.1, 7.7)), snoise(p + dx + vec3(-13.3, 47.9, 23.1)));
-  vec3 ay = vec3(snoise(p + dy), snoise(p + dy + vec3(31.4, 17.1, 7.7)), snoise(p + dy + vec3(-13.3, 47.9, 23.1)));
-  vec3 az = vec3(snoise(p + dz), snoise(p + dz + vec3(31.4, 17.1, 7.7)), snoise(p + dz + vec3(-13.3, 47.9, 23.1)));
-  vec3 dFx = (ax - a) / e;
-  vec3 dFy = (ay - a) / e;
-  vec3 dFz = (az - a) / e;
-  return vec3(dFy.z - dFz.y, dFz.x - dFx.z, dFx.y - dFy.x);
+  vec3 a = snoise(p).xyz;
+  vec3 b = snoise(p + vec3(31.4, 17.1, 7.7)).xyz;
+  vec3 c = snoise(p + vec3(-13.3, 47.9, 23.1)).xyz;
+  return vec3(c.y - b.z, a.z - c.x, b.x - a.y);
 }
 `;
 
@@ -71,6 +70,7 @@ uniform float uPointSize;
 uniform float uPixelRatio;
 uniform float uViewScale;  // viewport height / 900, keeps density constant across screens
 uniform float uHover;      // hovered artwork index, -1 for none
+uniform float uHasHover;   // eases 0 to 1 while an artwork is recalled
 uniform vec2 uYearWindow;  // visible year range
 uniform float uYearFade;   // 0 = show all eras
 uniform vec3 uRight;
@@ -88,6 +88,7 @@ varying vec3 vColor;
 varying float vAlpha;
 varying float vGlow;
 varying float vDepth;
+varying float vSize;
 
 ${noise}
 
@@ -103,9 +104,9 @@ void main() {
 
   // Quiet breathing of each miniature.
   anchor += vec3(
-    snoise(anchor * 0.05 + vec3(uTime * 0.07, 0.0, aSeed)),
-    snoise(anchor * 0.05 + vec3(0.0, uTime * 0.07, aSeed + 11.0)),
-    snoise(anchor * 0.05 + vec3(aSeed + 23.0, 0.0, uTime * 0.07))
+    snoise(anchor * 0.05 + vec3(uTime * 0.07, 0.0, aSeed)).w,
+    snoise(anchor * 0.05 + vec3(0.0, uTime * 0.07, aSeed + 11.0)).w,
+    snoise(anchor * 0.05 + vec3(aSeed + 23.0, 0.0, uTime * 0.07)).w
   ) * 0.45;
 
   // Hallucination: advect through a slow curl field, cells shed from their tile.
@@ -134,8 +135,9 @@ void main() {
   gl_Position.z = mix(gl_Position.z, gl_Position.w * 0.999, (1.0 - inEra) * (1.0 - isHover));
   gl_Position.z = mix(gl_Position.z, -gl_Position.w * 0.999, isHover);
 
-  float size = uPointSize * (1.0 + isHover * 1.4) * (0.85 + uDream * 0.35 * cellSeed);
+  float size = uPointSize * (1.0 + isHover * uHasHover * 1.4) * (0.85 + uDream * 0.35 * cellSeed);
   gl_PointSize = max(1.0, size * uPixelRatio * uViewScale * (60.0 / -mv.z));
+  vSize = gl_PointSize;
 
   vColor = aColor;
   vGlow = isHover;
@@ -155,6 +157,7 @@ varying vec3 vColor;
 varying float vAlpha;
 varying float vGlow;
 varying float vDepth;
+varying float vSize;
 
 vec3 srgbToLinear(vec3 c) {
   return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
@@ -163,7 +166,8 @@ vec3 srgbToLinear(vec3 c) {
 void main() {
   vec2 p = gl_PointCoord - 0.5;
   float d = length(p);
-  if (d > 0.5) discard;
+  // A grain of two or three pixels cut round leaves gaps that read as a mesh. Small grains stay square.
+  if (d > mix(0.71, 0.5, smoothstep(2.0, 5.0, vSize))) discard;
   float core = smoothstep(0.5, 0.0, d);
 
   // The cells are sRGB bytes. Decode them so the output pass does not encode them twice,
@@ -171,7 +175,7 @@ void main() {
   vec3 color = srgbToLinear(vColor);
   float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
   color = max(vec3(0.0), mix(vec3(luma), color, uChroma));
-  color = mix(color, vec3(1.0), vGlow * 0.35);
+  color = mix(color, vec3(1.0), vGlow * uHasHover * 0.35);
 
   // Pigment is matter, not light: each grain is an opaque soft dome that darkens with distance.
   float dome = 0.55 + 0.45 * core;
