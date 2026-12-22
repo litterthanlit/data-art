@@ -30,7 +30,8 @@ Outputs:
 ## Visual system
 
 - One unified `InstancedBufferGeometry` draw call rendering 42,000 chiseled, flat-faceted 3D basalt/obsidian crystal shards (10 facets per shard) oriented along each slab's local strike and dip plane, plus translucent dark-obsidian subduction slab curtains nestled inside the eight major trenches.
-- Direct native hardware MSAA rendering (`antialias: true`, up to 2× Retina DPR with adaptive DPR fallback) and `NeutralToneMapping` on `#030307` for locked 60 fps cinema sharpness with pure saturated crimson and amber.
+- The picture is drawn with smoothed edges (4× MSAA) into an 8 bit buffer. `shared/Glow.js` then lets the molten depths and the shock rings spill light, and finishes it with `NeutralToneMapping` on `#030307`. Paper skips the glow.
+- `src/fault/Shockwaves.js` moves the six rings once per frame, and the shards and the curtains share them.
 - Three-point cinema PBR lighting: cool studio key highlight with depth-varying roughness, warm subterranean magma under-light, Fresnel obsidian rim light, internal subsurface magma glow on deep-focus shards, and exponential atmospheric depth fog.
 - Colour comes strictly from true geothermal depth: pale bone-slate in the shallow crust (`0–50 km`), smoked amber and burnished ochre through plunging upper slabs (`50–260 km`), and molten carmine-crimson to deep plum-violet in the mantle transition zone (`260–680 km`).
 
