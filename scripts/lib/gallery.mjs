@@ -1,5 +1,8 @@
 // Pure helpers for the gallery home page. The build script does the file and process work.
 
+// Optional picture of the artwork alone, 1200 by 630, that a piece keeps in its public/ folder.
+export const PREVIEW = "preview.jpg";
+
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 
 // A piece is served at /<slug>/, so its folder name has to be safe in a URL.
@@ -51,20 +54,28 @@ export function arrangePieces(built, manifest = []) {
       title: entry.title || bySlug.get(entry.slug).title || entry.slug,
       summary: entry.summary || bySlug.get(entry.slug).description || "",
       data: entry.data || "",
+      preview: Boolean(bySlug.get(entry.slug).preview),
     }));
   const named = new Set(listed.map((piece) => piece.slug));
   const rest = built
     .filter((piece) => !named.has(piece.slug) && !hidden.has(piece.slug))
     .sort((a, b) => a.slug.localeCompare(b.slug))
-    .map((piece) => ({ slug: piece.slug, title: piece.title || piece.slug, summary: piece.description || "", data: "" }));
+    .map((piece) => ({
+      slug: piece.slug,
+      title: piece.title || piece.slug,
+      summary: piece.description || "",
+      data: "",
+      preview: Boolean(piece.preview),
+    }));
   return [...listed, ...rest];
 }
 
 export function renderPiece(piece) {
   const summary = piece.summary ? `\n              <span class="piece-summary">${escapeHtml(piece.summary)}</span>` : "";
   const data = piece.data ? `\n            <span class="piece-data meta">${escapeHtml(piece.data)}</span>` : "";
+  const preview = piece.preview ? ` style="--preview: url('/${piece.slug}/${PREVIEW}')"` : "";
   return `        <li class="piece">
-          <a href="/${piece.slug}/">
+          <a href="/${piece.slug}/"${preview}>
             <span class="piece-main">
               <span class="piece-title">${escapeHtml(piece.title)}<span class="piece-arrow" aria-hidden="true">→</span></span>${summary}
             </span>${data}
@@ -72,13 +83,55 @@ export function renderPiece(piece) {
         </li>`;
 }
 
-// The template marks where the list and the count go with two HTML comments.
-export function renderGallery(template, pieces) {
+// The template marks where the list and the count go with two HTML comments. `origin` is the site's address,
+// which link previews need in full. Without it they go without a picture.
+export function renderGallery(template, pieces, origin = "") {
   for (const marker of ["<!-- pieces -->", "<!-- count -->"]) {
     if (!template.includes(marker)) throw new Error(`Gallery template is missing ${marker}`);
   }
   const count = `${pieces.length} ${pieces.length === 1 ? "work" : "works"}`;
-  return template
+  const cover = pieces.find((piece) => piece.preview);
+  return withShareTags(template, { url: `${origin}/`, image: cover && previewUrl(cover, origin), origin })
     .replace("<!-- pieces -->", () => pieces.map(renderPiece).join("\n"))
     .replaceAll("<!-- count -->", () => count);
+}
+
+// What a built piece page gains from standing in the gallery: a link to the piece after it, where the page
+// marks a place with <!-- next -->, and tags that give a shared link its title and picture.
+export function dressPiece(html, { piece, next, origin = "" }) {
+  const link = next
+    ? `<a class="crumb-next" href="/${next.slug}/" aria-label="Next work: ${escapeHtml(next.title)}">Next <span aria-hidden="true">→</span></a>`
+    : "";
+  return withShareTags(html.replace("<!-- next -->", () => link), {
+    title: piece.title,
+    description: piece.summary,
+    url: `${origin}/${piece.slug}/`,
+    image: piece.preview && previewUrl(piece, origin),
+    origin,
+  });
+}
+
+// The work after this one, and the first again after the last. None when there is only one.
+export function nextOf(pieces, index) {
+  return pieces.length > 1 ? pieces[(index + 1) % pieces.length] : null;
+}
+
+function previewUrl(piece, origin) {
+  return `${origin}/${piece.slug}/${PREVIEW}`;
+}
+
+// Adds the tags a page does not already declare.
+function withShareTags(html, { title, description, url, image, origin }) {
+  const tags = [["property", "og:type", "website"]];
+  if (title) tags.push(["property", "og:title", title]);
+  if (description) tags.push(["property", "og:description", description]);
+  if (origin) tags.push(["property", "og:url", url]);
+  if (origin && image) {
+    tags.push(["property", "og:image", image], ["property", "og:image:width", "1200"], ["property", "og:image:height", "630"]);
+    tags.push(["name", "twitter:card", "summary_large_image"]);
+  }
+  const missing = tags
+    .filter(([key, name]) => !html.includes(`${key}="${name}"`))
+    .map(([key, name, content]) => `    <meta ${key}="${name}" content="${escapeHtml(content)}" />\n`);
+  return html.replace(/[ \t]*<\/head>/, (end) => missing.join("") + end);
 }

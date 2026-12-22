@@ -223,7 +223,13 @@ button {
   display: flex;
 }
 
-.tools button {
+.tools a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+:is(.tools button, .tools a) {
   min-height: 44px;
   padding: 0 0.75rem;
   color: var(--ink-soft);
@@ -236,7 +242,7 @@ button {
 }
 
 @media (hover: hover) {
-  .tools button:hover {
+  :is(.tools button, .tools a):hover {
     color: var(--ink);
   }
 
