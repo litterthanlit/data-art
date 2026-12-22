@@ -16,6 +16,8 @@ import {
 } from "./shaders/elements.js";
 
 const MAX_STRANDS = 6000;
+const MAX_CLOSE_STRANDS = 96;
+const CLOSE = 0.8; // height over distance at which a figure needs the fine mesh
 const DROPLETS_PER_DAY = 56;
 const MAX_DROPLETS = 90 * DROPLETS_PER_DAY;
 const RAINDROPS = 2600;
@@ -96,16 +98,17 @@ export class World {
         uniforms: { ...this.air, uReflection: { value: null }, uResolution: { value: new THREE.Vector2() } },
       }),
     );
-    this.strokes = new THREE.Mesh(
-      instanced(new THREE.PlaneGeometry(2, 1, 3, 76).translate(0, 0.5, 0), MAX_STRANDS),
-      new THREE.ShaderMaterial({
-        vertexShader: strokeVertex,
-        fragmentShader: strokeFragment,
-        uniforms,
-        side: THREE.DoubleSide,
-        alphaToCoverage: true,
-      }),
-    );
+    const paint = new THREE.ShaderMaterial({
+      vertexShader: strokeVertex,
+      fragmentShader: strokeFragment,
+      uniforms,
+      side: THREE.DoubleSide,
+      alphaToCoverage: true,
+    });
+    const stroke = (across, along, max) =>
+      new THREE.Mesh(instanced(new THREE.PlaneGeometry(2, 1, across, along).translate(0, 0.5, 0), max), paint);
+    this.strokes = stroke(3, 76, MAX_STRANDS);
+    this.closeStrokes = stroke(10, 240, MAX_CLOSE_STRANDS);
     this.splatter = new THREE.Mesh(
       instanced(new THREE.PlaneGeometry(2, 2), MAX_DROPLETS),
       new THREE.ShaderMaterial({
@@ -143,7 +146,7 @@ export class World {
     );
 
     // Nearest first, so paint in front hides the paint behind before it is shaded.
-    [this.strokes, this.splatter, this.water, sky, this.rain].forEach((mesh, order) => {
+    [this.closeStrokes, this.strokes, this.splatter, this.water, sky, this.rain].forEach((mesh, order) => {
       mesh.renderOrder = order;
       mesh.frustumCulled = false;
       this.scene.add(mesh);
@@ -352,22 +355,29 @@ export class World {
     const aheadZ = -Math.cos(facing);
     const everywhere = view.down !== undefined;
     const strands = this.strokes.geometry.attributes.aStrand;
+    const closeStrands = this.closeStrokes.geometry.attributes.aStrand;
     const droplets = this.splatter.geometry.attributes.aStrand;
     let s = 0;
+    let c = 0;
     let d = 0;
     for (const { day, distance } of this.around) {
-      const { x, z, size, reach } = this.days[day];
+      const { x, z, size, reach, height } = this.days[day];
       const depth = (x - pose.x) * aheadX + (z - pose.z) * aheadZ;
       if (!everywhere && depth < -reach - 4) continue;
       const full = 8 + Math.floor(Math.max(0, size - 1.2) * 9);
       const share = distance < 80 + reach ? 1 : distance < 160 + reach ? 0.6 : 0.4;
       const wanted = Math.min(Math.ceil(full * share), MAX_STRANDS - s);
-      for (let i = 0; i < wanted; i += 1) strands.setXY(s++, day, i);
+      const close = height / (distance + 6) > CLOSE && c + wanted <= MAX_CLOSE_STRANDS;
+      for (let i = 0; i < wanted; i += 1) {
+        if (close) closeStrands.setXY(c++, day, i);
+        else strands.setXY(s++, day, i);
+      }
       if (distance < 110 && d + DROPLETS_PER_DAY <= MAX_DROPLETS) {
         for (let i = 0; i < DROPLETS_PER_DAY; i += 1) droplets.setXY(d++, day, i);
       }
     }
     upload(this.strokes.geometry, strands, s);
+    upload(this.closeStrokes.geometry, closeStrands, c);
     upload(this.splatter.geometry, droplets, d);
   }
 

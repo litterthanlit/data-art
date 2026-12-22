@@ -41,10 +41,10 @@ ${SPINE}
 attribute vec2 aStrand; // day, strand
 
 varying vec3 vWorld;
-varying vec2 vAcross;       // -1..1 across the stroke, metres along it
+varying vec3 vAcross;       // metres across the stroke, metres along it, width
 varying float vT;
 flat varying vec4 vPaint;   // painting, texture offset xy, texture angle
-flat varying vec3 vBrush;   // kind, width, size of the day
+flat varying vec2 vBrush;   // kind, size of the day
 varying vec4 vHour;
 
 // offset across the spine, width, first hour, last hour
@@ -102,11 +102,11 @@ void main() {
   vWorld = world;
   vT = t;
   vHour = weather;
-  vAcross = vec2(v, position.y * (6.0 + 15.0 * size));
+  vAcross = vec3(v * width, position.y * (6.0 + 15.0 * size), width);
   float painting = (strand % 8 == 3 || strand % 8 == 5) ? manner.z : place.w;
   if (weather.z > 0.3 && strand % 8 == 5) painting = ${RAIN_LAYER}.0;
   vPaint = vec4(painting, h.xy * 7.0, (h.z - 0.5) * 1.4);
-  vBrush = vec3(float(KINDS[strand % 8]), width, size);
+  vBrush = vec2(float(KINDS[strand % 8]), size);
   gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
 }
 `;
@@ -117,23 +117,25 @@ uniform float uClock;
 uniform float uMirrored;
 
 varying vec3 vWorld;
-varying vec2 vAcross;
+varying vec3 vAcross;
 varying float vT;
 flat varying vec4 vPaint;
-flat varying vec3 vBrush;
+flat varying vec2 vBrush;
 varying vec4 vHour;
 
 void main() {
   if (vWorld.y < 0.0) discard;
-  float v = vAcross.x;
+  // Dividing here, not per vertex, keeps the paint straight where a stroke narrows.
+  float width = vAcross.z;
+  float v = vAcross.x / width;
   float along = vAcross.y;
-  float cover = clamp(0.13 * sqrt(max(vBrush.y, 0.2)), 0.05, 0.32);
+  float cover = clamp(0.13 * sqrt(max(width, 0.2)), 0.05, 0.32);
 
   // Tear the edge with the artist's own ink. Dry air means a dry brush, and the load runs out.
   float torn = texture(uPigments, vec3(vec2(v * cover * 0.8, along * 0.010) + vPaint.yz + 3.1, ${TEAR_LAYER}.0)).g;
   float fine = texture(uPigments, vec3(vec2(v * cover * 2.6, along * 0.022) + vPaint.zy, ${TEAR_LAYER}.0)).g;
   float dryness = mix(0.85, 0.25, vHour.x) + smoothstep(0.45, 1.0, vT) * 0.45;
-  bool line = vBrush.x > 0.5 || vBrush.y < 0.3;
+  bool line = vBrush.x > 0.5 || width < 0.3;
   float load = (1.0 - abs(v)) * 1.7 + 0.16 - (torn * 0.62 + fine * 0.38) * dryness * (line ? 0.55 : 1.0);
   float soft = max(fwidth(load), 0.002);
   float alpha = clamp(load / soft + 0.5, 0.0, 1.0);
@@ -142,7 +144,7 @@ void main() {
   vec2 uv = vec2(v * cover, along * 0.021);
   float c = cos(vPaint.w), s = sin(vPaint.w);
   mat2 lean = mat2(c, -s, s, c);
-  vec2 flow = lean * vec2(0.0, 0.002 + vBrush.z * 0.0021);
+  vec2 flow = lean * vec2(0.0, 0.002 + vBrush.y * 0.0021);
   uv = lean * uv - 2.0 * vec2(turns(flow.x * 0.5), turns(flow.y * 0.5)) + vPaint.yz;
   bool back = gl_FrontFacing == (uMirrored > 0.5);
   if (back) uv = uv.yx + 0.37;
