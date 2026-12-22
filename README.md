@@ -4,7 +4,7 @@ Interactive data visualization artworks.
 
 All pieces build into one site, served under one domain: see [site/README.md](site/README.md).
 
-`shared/` holds what several pieces use: the camera and its handling, the frame loop and its resolution control, labels, the About sheet, the quiet view, stills and the paper version. `npm test` at the root checks it.
+`shared/` holds what several pieces use: the camera and its handling, the frame loop and its resolution control, the glow and finish of the picture, labels, the About sheet, the quiet view, stills and the paper version. `npm test` at the root checks it.
 
 ## Projects
 

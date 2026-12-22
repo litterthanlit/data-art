@@ -1,187 +1,160 @@
-// Fast divergence-free harmonic wave field (analytic curl of orthogonal sine waves).
-// Gives smooth, swirling acoustic currents at ~30x the GPU throughput of 3D simplex curl.
-const harmonicField = /* glsl */ `
-vec3 acousticFlow(vec3 p, float t) {
-  vec3 a = p * 0.055 + vec3(0.0, t * 0.24, 0.0);
-  vec3 b = p * 0.095 - vec3(t * 0.17, 0.0, t * 0.13);
-  vec3 v1 = vec3(
-    sin(a.y + cos(a.z * 1.15)),
-    sin(a.z + cos(a.x * 1.15)),
-    sin(a.x + cos(a.y * 1.15))
-  );
-  vec3 v2 = vec3(
-    cos(b.z * 1.3 - sin(b.y)),
-    cos(b.x * 1.3 - sin(b.z)),
-    cos(b.y * 1.3 - sin(b.x))
-  );
-  return v1 * 0.68 + v2 * 0.32;
-}
-`;
+import { packLight } from "../../../../shared/Glow.js";
+import { flow } from "../../../../shared/flow.js";
 
+// Every score is one thread. In the Canon it bends along the coil, and as the works gather and loosen it
+// follows a current through its place instead, longer and longer, until the Overtone is all sweeping hair.
 export const vertexShader = /* glsl */ `
 uniform float uTime;
 uniform float uMorph;       // 0 = Canon helix, 1 = Harmonic latent cloud
-uniform float uOvertone;    // 0 = anchored filaments, 1 = standing-wave currents
-uniform float uRibbonScale; // local Spiral Array filament length scale
-uniform float uRibbonWidth; // base half-width in world units
+uniform float uOvertone;    // 0 = anchored threads, 1 = long strands in the current
+uniform float uRibbonScale; // size of the score's own curve
+uniform float uRibbonWidth; // base half width in world units
 uniform float uHover;       // hovered or held work index, -1 for none
 uniform float uHasHover;    // eases 0 to 1 while a work is recalled
 uniform vec2 uYearWindow;   // visible year range
 uniform float uYearFade;    // 0 = show all eras
 uniform float uViewScale;   // viewport height / 900
+uniform float uCoilRise;    // height the coil climbs per radian
+uniform highp sampler2D uCurve;   // one texel per node: the score's path through the Spiral Array
+uniform sampler2D uPigment;       // and its colour
+uniform float uIntensity;
+uniform float uChroma;
+uniform float uCameraZ;
+uniform float uDepthFloor;
+uniform float uPlayhead;    // -1 when silent, 0..1 along the held thread while it plays
 
+attribute float aNode;      // 0 to NODES - 1 along the score
+attribute float aTaper;     // how thick a thread is there, 0 to 1
+attribute float aSide;      // -1 or +1 across the thread
 attribute vec3 aLatent;
 attribute vec3 aCanon;
-attribute vec3 aCurve;
-attribute vec3 aTangent;
-attribute vec3 aColor;
-attribute float aAlong;     // 0..1 along the score
-attribute float aSide;      // -1 or +1 across the ribbon width
-attribute vec4 aMeta;       // x=work, y=year, z=voices, w=seed
+attribute vec3 aMeta;       // year, voices, seed
 
-varying vec3 vColor;
-varying float vAlpha;
-varying float vGlow;
-varying float vDepth;
-varying float vAcross;
-varying float vAlong;
+centroid varying vec3 vLight;
+centroid varying vec3 vPlace;        // across the thread, along it, and where its note is
 
-${harmonicField}
+const vec3 KEY = vec3(0.4286, 0.7714, 0.4703);
+const vec3 BACK = vec3(-0.6963, -0.1741, -0.6963);
+
+${flow}
+
+ivec2 texel(int node) {
+  return ivec2(node + (gl_InstanceID % PER_ROW) * NODES, gl_InstanceID / PER_ROW);
+}
 
 void main() {
-  float work = aMeta.x;
-  float year = aMeta.y;
-  float voices = aMeta.z;
-  float seed = aMeta.w;
+  int node = int(aNode);
+  float along = aNode / float(NODES - 1);
+  float reach = along - 0.5;
+  float year = aMeta.x;
+  float voices = aMeta.y;
+  float seed = aMeta.z;
+  float odd = fract(seed * 57.31);
 
-  float isHover = step(abs(work - uHover), 0.5);
+  float isHover = step(abs(float(gl_InstanceID) - uHover), 0.5);
+  float held = isHover * uHasHover;
   float morph = smoothstep(0.0, 1.0, clamp(uMorph * 1.25 - seed * 0.25, 0.0, 1.0));
-  vec3 anchor = mix(aCanon, aLatent, morph);
 
-  // Mid-transition filaments lift and arc cleanly through the harmonic flow field.
-  float transit = sin(morph * 3.14159265);
-  if (transit > 0.002) {
-    anchor += acousticFlow(anchor + vec3(seed * 24.0, 0.0, seed * 13.0), uTime * 0.6) * transit * 5.2;
+  // Along the coil.
+  float radius = length(aCanon.xz);
+  float turn = reach * (8.0 + 22.0 * odd * odd) / radius;
+  float c = cos(turn), s = sin(turn);
+  vec3 coil = vec3(aCanon.x * c - aCanon.z * s, aCanon.y + turn * uCoilRise, aCanon.x * s + aCanon.z * c);
+  vec3 coilWay = vec3(-coil.z, uCoilRise, coil.x) / radius;
+
+  // Along the current: four strides from the work's place, up or down stream.
+  float strand = mix(7.0 + 9.0 * odd, 38.0 + 40.0 * odd * odd, uOvertone);
+  vec3 strayed = aLatent + (vec3(odd, seed, fract(seed * 91.7)) - 0.5) * (1.0 + 4.0 * uOvertone);
+  vec3 current = strayed;
+  vec3 currentWay = vec3(1.0, 0.0, 0.0);
+  if (morph > 0.001) {
+    float stride = reach * strand / 4.0;
+    for (int i = 0; i < 4; i++) {
+      currentWay = flow(current + currentWay * stride * 0.35 * float(i > 0), uTime);
+      current += currentWay * stride;
+    }
   }
+
+  vec3 p = mix(coil, current, morph);
+  vec3 way = mix(coilWay, currentWay, morph);
+
+  // Between the two shapes the threads lift and arc.
+  float transit = sin(morph * 3.14159265);
+  if (transit > 0.002) p += flow(p * 1.4 + vec3(seed * 24.0, 0.0, seed * 13.0), uTime * 2.0) * transit * 6.5;
+
+  // The score's own path sways the thread, and a standing wave plucks it.
+  float size = uRibbonScale * (1.0 + held * 0.72 + uOvertone * 0.4);
+  p += texelFetch(uCurve, texel(node), 0).xyz * size;
+  way = way * mix(12.0, strand, morph) +
+    (texelFetch(uCurve, texel(min(node + 1, NODES - 1)), 0).xyz - texelFetch(uCurve, texel(max(node - 1, 0)), 0).xyz) *
+      size * float(NODES - 1) * 0.5;
+
+  float modes = 3.14159265 * (2.0 + floor(mod(voices + seed * 3.0, 3.0)));
+  float swing = cos(uTime * (1.2 + seed * 1.4) + seed * 37.0) * mix(0.1, 0.9, uOvertone);
+  vec3 pluck = normalize(vec3(sin(seed * 19.3), 1.0, cos(seed * 27.1))) * swing;
+  p += pluck * sin(along * modes);
+  way += pluck * cos(along * modes) * modes;
 
   // Quiet breathing of the concert hall.
-  float bt = uTime * 0.45 + seed * 25.0;
-  anchor += vec3(
-    sin(anchor.y * 0.06 + bt),
-    cos(anchor.z * 0.06 + bt * 0.85),
-    sin(anchor.x * 0.06 - bt * 0.7)
-  ) * 0.34;
+  float breath = uTime * 0.45 + seed * 25.0;
+  p += vec3(sin(p.y * 0.06 + breath), cos(p.z * 0.06 + breath * 0.85), sin(p.x * 0.06 - breath * 0.7)) * 0.3;
 
-  float scale = uRibbonScale * (1.0 + isHover * uHasHover * 0.72 + uOvertone * 0.55);
-  vec3 spinePos = anchor + aCurve * scale;
-  vec3 tangent = aTangent;
+  // The thread turns its face to the viewer, so it never collapses edge on.
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  vec3 tangent = normalize(mat3(modelViewMatrix) * way);
+  float flat_ = length(tangent.xy);
+  vec2 across = flat_ > 1e-4 ? vec2(-tangent.y, tangent.x) / flat_ : vec2(0.0, 1.0);
 
-  // Standing-wave modal oscillation + swirling acoustic current in Overtone state.
-  if (uOvertone > 0.002) {
-    float harmonicMode = 2.0 + floor(mod(voices + seed * 3.0, 3.0));
-    float freq = 1.2 + seed * 1.4;
-    float phase = uTime * freq + seed * 37.0;
-    float waveAmp = cos(phase) * 1.85 * uOvertone;
-    float k = 3.14159265 * harmonicMode;
-    vec3 modalAxis = normalize(vec3(sin(seed * 19.3), 1.0, cos(seed * 27.1)));
+  float width = uRibbonWidth * aTaper * (0.62 + clamp(voices, 1.0, 6.0) * 0.12) * (1.0 + held * 2.1);
+  float least = -mv.z * 0.00078 / max(0.5, uViewScale);
+  float shown = max(width, least);
+  mv.xy += across * aSide * shown;
 
-    spinePos += modalAxis * sin(aAlong * k) * waveAmp;
-    // Analytic tangent tilt from the standing wave without a second flow evaluation.
-    tangent = normalize(tangent + modalAxis * (cos(aAlong * k) * k * waveAmp * 0.05));
-
-    vec3 drift = acousticFlow(spinePos + vec3(0.0, 0.0, seed * 14.0 + aAlong * 5.0), uTime * 0.55);
-    spinePos += drift * 5.6 * uOvertone;
-  }
-
-  vec4 mv = modelViewMatrix * vec4(spinePos, 1.0);
-  vec3 viewTan = mat3(modelViewMatrix) * tangent;
-
-  // Camera-facing ribbon extrusion in view space so filaments never collapse edge-on.
-  vec2 dir = viewTan.xy;
-  float dirLen = length(dir);
-  vec2 perp = dirLen > 1e-5 ? vec2(-dir.y, dir.x) / dirLen : vec2(0.0, 1.0);
-
-  float taper = 0.16 + 0.84 * pow(sin(clamp(aAlong, 0.0, 1.0) * 3.14159265), 0.45);
-  float voiceScale = 0.68 + clamp(voices, 1.0, 6.0) * 0.10;
-  float minWorld = max(0.022, (-mv.z) * 0.00095 / max(0.5, uViewScale));
-  float halfWidth = max(minWorld, uRibbonWidth * taper * voiceScale * (1.0 + isHover * uHasHover * 2.1 + uOvertone * 0.18));
-
-  mv.xy += perp * aSide * halfWidth;
-
-  float inEra = mix(
-    1.0,
-    smoothstep(uYearWindow.x - 18.0, uYearWindow.x, year) *
-      (1.0 - smoothstep(uYearWindow.y, uYearWindow.y + 18.0, year)),
-    uYearFade
-  );
+  float inEra = mix(1.0,
+    smoothstep(uYearWindow.x - 18.0, uYearWindow.x, year) * (1.0 - smoothstep(uYearWindow.y, uYearWindow.y + 18.0, year)),
+    uYearFade);
 
   gl_Position = projectionMatrix * mv;
-  // Opaque ribbons use explicit depth priority so outside-era works fall back as embers
-  // and the recalled work comes cleanly to the front.
+  // Works outside the era fall back as embers, and the recalled work comes to the front.
   gl_Position.z = mix(gl_Position.z, gl_Position.w * 0.999, (1.0 - inEra) * (1.0 - isHover));
   gl_Position.z = mix(gl_Position.z, -gl_Position.w * 0.999, isHover);
 
-  vColor = aColor;
-  vGlow = isHover;
-  vDepth = -mv.z;
-  vAcross = aSide;
-  vAlong = aAlong;
-  vAlpha = mix(0.045, 1.0, inEra) * (0.88 + 0.12 * sin(uTime * 0.55 + seed * 40.0 + aAlong * 3.0));
+  // Lit as hair is (Kajiya and Kay, 1989): a thread shines most where it runs across the light. That
+  // changes only along the thread, so it is worked out here and the pixels stay cheap.
+  vec3 color = texelFetch(uPigment, texel(node), 0).rgb;
+  color = max(vec3(0.0), mix(vec3(dot(color, vec3(0.2126, 0.7152, 0.0722))), color, uChroma));
+  float pulse = uPlayhead < 0.0 ? 0.0 : isHover * exp(-(along - uPlayhead) * (along - uPlayhead) * 90.0);
+  color = mix(color, vec3(1.0, 0.96, 0.88), held * (0.28 + pulse * 0.65));
+
+  vec3 toViewer = -normalize(mv.xyz);
+  float key = dot(tangent, KEY);
+  float gloss = dot(tangent, normalize(KEY + toViewer));
+  float back = dot(tangent, normalize(BACK + toViewer));
+  float body = 0.12 + 0.88 * (1.0 - key * key);
+  // Threads lie in each other's shadow, their ends less so.
+  float shade = mix(0.3 + 0.7 * fract(seed * 23.17), 1.0, reach * reach * 2.4);
+
+  float depth = mix(1.0, uDepthFloor, smoothstep(uCameraZ - 30.0, uCameraZ + 34.0, -mv.z));
+  float dim = mix(1.0, mix(0.16, 1.9 + pulse, isHover), uHasHover);
+  // A thread held at the least width carries less light than its true width would.
+  float light = uIntensity * depth * dim * mix(0.03, 1.0, inEra) * mix(1.0, width / shown, 0.55);
+
+  vLight = color * (body + pow(1.0 - back * back, 7.0) * 0.3);
+  vLight += mix(color, vec3(1.0, 0.95, 0.86), 0.3) * pow(1.0 - gloss * gloss, 23.0) * shade * 0.6;
+  vLight *= shade * light;
+  vPlace = vec3(aSide, along, fract(uTime * (0.05 + 0.05 * odd) + seed * 7.0) * 1.6 - 0.3);
 }
 `;
 
 export const fragmentShader = /* glsl */ `
-uniform float uIntensity;
-uniform float uHasHover;
-uniform float uChroma;
-uniform float uCameraZ;
-uniform float uDepthFloor;
-uniform float uPlayhead;    // -1 when silent, 0..1 along the active filament during playback
-
-varying vec3 vColor;
-varying float vAlpha;
-varying float vGlow;
-varying float vDepth;
-varying float vAcross;
-varying float vAlong;
-
-vec3 srgbToLinear(vec3 c) {
-  return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
-}
-
+centroid varying vec3 vLight;
+centroid varying vec3 vPlace;
+${packLight}
 void main() {
-  // Decode sRGB pigment bytes to linear space before neutral tone mapping.
-  vec3 color = srgbToLinear(vColor);
-  float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
-  color = max(vec3(0.0), mix(vec3(luma), color, uChroma));
-
-  // Sub-pixel edge anti-aliasing via screen-space derivatives so 1px threads never stairstep.
-  float edge = abs(vAcross);
-  float aa = max(fwidth(vAcross), 0.04);
-  float edgeFade = 1.0 - smoothstep(1.0 - aa * 1.35, 1.0, edge);
-
-  // Anisotropic cylindrical silk-string lighting with directional key sheen.
-  float ridge = sqrt(max(0.0, 1.0 - edge * edge));
-  float keyLight = clamp(0.58 + 0.42 * (ridge * 0.85 - vAcross * 0.28), 0.25, 1.15);
-  float sheen = pow(ridge, 7.0) * 0.34;
-  float tipSoft = smoothstep(0.0, 0.06, vAlong) * (1.0 - smoothstep(0.94, 1.0, vAlong));
-
-  // Travelling acoustic pulse along the hovered/held ribbon while Web Audio plays.
-  float pulse = 0.0;
-  if (vGlow > 0.5 && uPlayhead >= 0.0) {
-    float dist = abs(vAlong - uPlayhead);
-    pulse = exp(-dist * dist * 90.0);
-  }
-
-  color = mix(color, vec3(1.0, 0.96, 0.88), vGlow * uHasHover * (0.28 + pulse * 0.65));
-
-  float depthFade = mix(1.0, uDepthFloor, smoothstep(uCameraZ - 34.0, uCameraZ + 50.0, vDepth));
-  float dim = mix(1.0, mix(0.26, 1.7 + pulse * 0.7, vGlow), uHasHover);
-  vec3 lit = (color * keyLight + vec3(sheen) * mix(color, vec3(1.0), 0.35)) * depthFade * uIntensity * vAlpha * dim;
-  // Blend the final sub-pixel rim cleanly toward the concert-hall ground (#030307 linear).
-  vec3 ground = vec3(0.0009, 0.0009, 0.0021);
-  gl_FragColor = vec4(mix(ground, lit, edgeFade * (0.35 + 0.65 * tipSoft)), 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
+  float round_ = 1.0 - 0.6 * vPlace.x * vPlace.x;
+  // A note runs along every thread, at its own pace.
+  float gap = (vPlace.y - vPlace.z) * 6.0;
+  float note = max(0.0, 1.0 - gap * gap);
+  gl_FragColor = vec4(packLight(vLight * round_ * (1.0 + 2.6 * note * note * note)), 1.0);
 }
 `;

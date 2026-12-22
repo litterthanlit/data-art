@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { Glow, packColor } from "../../../../shared/Glow.js";
 import { Sculpture } from "../../../../shared/Sculpture.js";
 import { ResonantField } from "../field/ResonantField.js";
 
@@ -18,22 +19,21 @@ const AUTO_SEQUENCE = [
 
 export class ResonantScene extends Sculpture {
   constructor({ stage, onHover, onSelect, onPhase, onFrame }) {
-    // Direct hardware MSAA on the native swapchain (zero offscreen HalfFloat resolve passes).
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: "high-performance" });
     renderer.toneMapping = THREE.NeutralToneMapping;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x030307);
+    scene.background = packColor(new THREE.Color(0x030307));
     const group = new THREE.Group();
     scene.add(group);
+    const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 1000);
 
     super({
       stage,
       renderer,
       scene,
       group,
-      camera: new THREE.PerspectiveCamera(46, 1, 0.1, 1000),
+      camera,
       clipMatrix: new THREE.Matrix4(),
       scratch: new THREE.Vector3(),
       field: new ResonantField(),
@@ -51,6 +51,7 @@ export class ResonantScene extends Sculpture {
     });
     this.era = null;
     group.add(this.field.object);
+    this.glow = new Glow({ renderer, scene, camera, strength: 0.5, threshold: 0.42, samples: 4, packed: true });
   }
 
   load(archive) {
@@ -65,6 +66,14 @@ export class ResonantScene extends Sculpture {
     u.uOvertone.value = this.overtone;
     u.uCameraZ.value = this.camera.position.z;
     u.uViewScale.value = this.viewport.height / 900;
+  }
+
+  draw() {
+    this.glow.render();
+  }
+
+  sized(ratio) {
+    this.glow.setSize(Math.round(this.viewport.width * ratio), Math.round(this.viewport.height * ratio));
   }
 
   setEra(window) {
@@ -83,5 +92,9 @@ export class ResonantScene extends Sculpture {
   visible(index) {
     const year = this.archive.years[index];
     return !this.era || (year >= this.era[0] && year <= this.era[1]);
+  }
+  dispose() {
+    this.glow.dispose();
+    super.dispose();
   }
 }
