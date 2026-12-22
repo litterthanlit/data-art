@@ -325,32 +325,22 @@ input {
   box-shadow: 0 0 0 1px var(--line-strong), 0 16px 48px rgba(0, 0, 0, 0.55);
 }
 
+/* The picture hangs in the glow of its own 16 colours. */
 .plate {
   position: relative;
   margin: 0;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1;
   overflow: hidden;
-  border-bottom: 1px solid var(--line);
   background: #050505;
 }
 
-.mosaic,
-.plate img {
+.mosaic {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.mosaic {
   display: grid;
-  filter: blur(14px) saturate(1.1);
-  transform: scale(1.15);
-  transition: filter 520ms var(--ease), transform 520ms var(--ease), gap 520ms var(--ease);
-}
-
-.mosaic span {
-  transition: border-radius 520ms var(--ease);
+  filter: blur(28px) saturate(1.2);
+  transform: scale(1.25);
+  transition: opacity 700ms var(--ease);
 }
 
 .plate[data-state="loading"] .mosaic {
@@ -358,75 +348,119 @@ input {
 }
 
 .plate[data-state="loaded"] .mosaic {
-  opacity: 0;
+  opacity: 0.42;
 }
 
-/* The image host refused: resolve the blur into the 4×4 memory itself. */
-.plate[data-state="unavailable"] .mosaic {
-  /* Square inside the 4:3 plate: side = plate height (75% of width) minus padding. */
-  inset: 18px 0 auto;
-  width: calc(75% - 56px);
-  height: auto;
-  aspect-ratio: 1;
-  margin: 0 auto;
-  gap: 3px;
-  filter: none;
-  transform: none;
-}
-
-.plate[data-state="unavailable"] .mosaic span {
-  border-radius: 2px;
+.plate img {
+  position: absolute;
+  inset: 24px;
+  width: calc(100% - 48px);
+  height: calc(100% - 48px);
+  object-fit: contain;
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.45));
+  animation: develop 900ms var(--ease);
 }
 
 .plate-note {
   position: absolute;
-  right: 0;
+  right: 12px;
   bottom: 12px;
-  left: 0;
-  margin: 0;
-  color: var(--faint);
-  font-family: var(--mono);
-  font-size: 10.5px;
+  left: 12px;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #dcdce0;
+  font-size: 11.5px;
+  line-height: 1.4;
   text-align: center;
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity 400ms var(--ease) 200ms;
+  visibility: hidden;
 }
 
 .plate[data-state="unavailable"] .plate-note {
-  opacity: 1;
-}
-
-.plate img {
-  object-fit: contain;
-  animation: develop 480ms var(--ease);
+  visibility: visible;
 }
 
 .caption {
   display: grid;
-  gap: 10px;
-  padding: 14px 16px 16px;
+  gap: 6px;
+  padding: 16px 20px 18px;
 }
 
 .caption-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
+}
+
+.caption h2,
+.particulars {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
 .caption h2 {
-  margin: 0;
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 500;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   line-height: 1.3;
+  text-wrap: balance;
 }
 
 .artist {
-  margin: -4px 0 0;
-  color: var(--muted);
+  margin: 0;
+  color: #c9c9cd;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.particulars {
+  color: #b4b4b8;
   font-size: 13px;
+  line-height: 1.55;
+}
+
+.card-foot {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.card-hint {
+  color: var(--muted);
+}
+
+.card-link {
+  position: relative;
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 160ms var(--ease);
+}
+
+.card-link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* The link is one line of text and answers to 44 px. */
+.card-link::after {
+  content: "";
+  position: absolute;
+  inset: -12px -8px;
+}
+
+.inspector.is-held .card-hint,
+.inspector:not(.is-held) .card-link {
+  display: none;
 }
 
 .facts {
@@ -800,7 +834,7 @@ input {
 @keyframes develop {
   from {
     opacity: 0;
-    filter: blur(8px);
+    filter: blur(18px);
   }
 }
 
@@ -864,36 +898,23 @@ input {
   .inspector {
     top: auto;
     right: var(--gutter);
-    bottom: calc(var(--gutter) + 104px);
     left: var(--gutter);
-    display: grid;
-    grid-template-columns: 104px 1fr;
     width: auto;
   }
 
   .plate {
     aspect-ratio: auto;
-    border-right: 1px solid var(--line);
-    border-bottom: 0;
+    height: 148px;
   }
 
-  .plate[data-state="unavailable"] .mosaic {
-    inset: 10px;
-    width: auto;
-    height: auto;
-    aspect-ratio: auto;
-    gap: 2px;
+  .plate img {
+    inset: 12px;
+    width: calc(100% - 24px);
+    height: calc(100% - 24px);
   }
 
-  .plate-note,
-  .facts,
-  .button-secondary {
-    display: none;
-  }
-
-  .caption {
-    gap: 6px;
-    padding: 10px 12px;
+  .caption h2 {
+    -webkit-line-clamp: 2;
   }
 
   .island-meta,
@@ -918,6 +939,38 @@ input {
   .segmented label span {
     padding: 0 6px;
     font-size: 12px;
+  }
+}
+
+/* A phone on its side: the picture beside the words. */
+@media (max-height: 420px) {
+  .inspector:not([hidden]) {
+    display: grid;
+    grid-template-columns: 112px 1fr;
+    top: var(--gutter);
+    bottom: auto;
+    left: auto;
+    width: min(380px, 50vw);
+  }
+
+  .plate {
+    aspect-ratio: auto;
+    height: auto;
+  }
+
+  .plate img {
+    inset: 10px;
+    width: calc(100% - 20px);
+    height: calc(100% - 20px);
+  }
+
+  .caption {
+    padding: 12px 14px;
+  }
+
+  .caption h2 {
+    font-size: 16px;
+    -webkit-line-clamp: 2;
   }
 }
 

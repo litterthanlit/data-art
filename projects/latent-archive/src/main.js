@@ -5,7 +5,7 @@ import { Labels } from "../../../shared/Labels.js";
 import "./styles.css";
 import { describeWork, loadArchive, MissingArchiveError } from "./archive/loadArchive.js";
 import { ArchiveScene } from "./scene/ArchiveScene.js";
-import { formatEra, formatYear, imageUrl, workUrl } from "./ui/readouts.js";
+import { formatDate, formatEra, formatYear, imageUrl, workUrl } from "./ui/readouts.js";
 
 const SLUG = "latent-archive";
 const ERA_SPAN = 0.04; // each era window shows ±4% of the collection, by rank
@@ -259,15 +259,11 @@ function showWork(index) {
 
   document.getElementById("work-title").textContent = work.title;
   document.getElementById("work-artist").textContent = work.artist;
-  setFact("work-date", work.date);
-  setFact("work-place", work.place);
-  setFact("work-dept", work.department);
+  document.getElementById("work-facts").textContent = [formatDate(work.date), work.place, work.department].filter(Boolean).join(" · ");
   document.getElementById("work-link").href = workUrl(work);
   paintMosaic(index);
 
-  // The 16 pigments show instantly; the real image arrives only if the gaze lingers.
-  // AIC's image host sits behind a Cloudflare challenge that <img> cannot pass, so a
-  // failure is expected: the plate then shows the machine's 16-colour memory instead.
+  // The 16 pigments glow at once. The picture sharpens out of them if the gaze lingers.
   const image = document.getElementById("plate-image");
   const token = ++imageToken;
   image.hidden = true;
@@ -297,12 +293,6 @@ function showWork(index) {
       image.src = src;
     }
   }, state.held === index ? 0 : 220);
-}
-
-function setFact(id, value) {
-  const node = document.getElementById(id);
-  node.textContent = value || "";
-  node.parentElement.hidden = !value;
 }
 
 function setPlate(status) {
