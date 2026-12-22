@@ -1,5 +1,5 @@
 // Renders a work's 16-segment harmonic pigment tapestry, voice pitch contour,
-// and live playhead indicator inside the card.
+// and live playhead indicator inside the inspector plate.
 
 export class HarmonicPlate {
   constructor(canvas) {

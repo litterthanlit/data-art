@@ -7,9 +7,9 @@ import { Sculpture } from "../../../../shared/Sculpture.js";
 import { DreamField } from "../dream/DreamField.js";
 
 const STATES = {
-  archive: { morph: 0, dream: 0, label: "Archive", caption: "In order of date, climbing a spiral." },
-  latent: { morph: 1, dream: 0, label: "Latent", caption: "Gathered by how alike they look." },
-  dream: { morph: 1, dream: 1, label: "Dream", caption: "The colours drift off their canvases." },
+  archive: { morph: 0, dream: 0, label: "Archive — the collection in chronological order" },
+  latent: { morph: 1, dream: 0, label: "Latent — works gathered by visual likeness" },
+  dream: { morph: 1, dream: 1, label: "Dream — pigment loosened from its canvas" },
 };
 
 // Installation loop: seconds held in each memory before drifting onward.
@@ -21,7 +21,7 @@ const AUTO_SEQUENCE = [
 ];
 
 export class ArchiveScene extends Sculpture {
-  constructor({ stage }) {
+  constructor({ stage, onHover, onSelect, onPhase, onFrame }) {
     const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: "high-performance" });
     renderer.toneMapping = THREE.NeutralToneMapping;
 
@@ -52,6 +52,10 @@ export class ArchiveScene extends Sculpture {
       sway: { rate: 0.11, amount: 0.06 },
       pickRadius: 16,
       maxRatio: 1.75,
+      onHover,
+      onSelect,
+      onPhase,
+      onFrame,
     });
     this.era = null;
     this.inverseQuat = new THREE.Quaternion();

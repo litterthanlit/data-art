@@ -1,9 +1,6 @@
-const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-
-export const formatDate = (isoDay) => DATE.format(new Date(`${isoDay}T00:00:00Z`));
-
 export function formatDepthFilter(km) {
-  return km ? `Below ${km} km` : "All depths";
+  if (!km || km < 1) return "All depths";
+  return `${Math.round(km)} – 680 km`;
 }
 
 export function formatDepthZone(km) {

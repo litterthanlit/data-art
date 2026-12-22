@@ -1,5 +1,5 @@
-// Map-style callouts that name the regions of a sculpture. Purely visual (aria-hidden): the card and
-// the About panel carry the same facts.
+// Map-style callouts that name the regions of a sculpture. Purely visual (aria-hidden): the inspector and
+// the About sheet carry the same facts.
 const NEAR_POINTER_PX = 140;
 const PAD = 6;
 const MARGIN = 8;
@@ -59,7 +59,7 @@ export class Labels {
       }
       placed.push(box);
       const depth = far > near ? (w - near) / (far - near) : 0;
-      item.node.style.opacity = (1 - depth * 0.35).toFixed(3);
+      item.node.style.opacity = (1 - depth * 0.55).toFixed(3);
       item.node.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
     }
   }

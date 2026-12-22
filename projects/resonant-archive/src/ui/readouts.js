@@ -1,3 +1,14 @@
+export function formatYear(year) {
+  if (year === 0) return "1 CE";
+  return year < 0 ? `${Math.abs(year)} BCE` : String(year);
+}
+
+export function formatEra(window) {
+  if (!window) return "All eras";
+  const [from, to] = window;
+  return from === to ? formatYear(from) : `${formatYear(from)} – ${formatYear(to)}`;
+}
+
 export function formatVoices(voices) {
   if (voices <= 1) return "Monophonic";
   return `${voices}-voice polyphony`;

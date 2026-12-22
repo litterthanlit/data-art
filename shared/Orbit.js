@@ -82,12 +82,6 @@ export class Orbit {
     this.zoomTo(this.goal * factor);
   }
 
-  // Whether the viewer has zoomed or tilted far enough to want the way back.
-  get away() {
-    const { x } = this.target ?? this;
-    return Math.abs(this.goal / this.home - 1) > 0.12 || Math.abs(x - this.homeTilt) > 0.35;
-  }
-
   reset() {
     this.turnTo(this.homeTilt, 0);
     this.goal = this.home;

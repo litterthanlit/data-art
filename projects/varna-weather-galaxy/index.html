@@ -15,85 +15,218 @@
     <title>Varna Weather Galaxy</title>
   </head>
   <body>
-    <main id="stage" aria-label="Varna Weather Galaxy, an interactive 3D artwork" aria-describedby="keys">
-      <div id="loader" class="loader is-waiting" role="status">
-        <span id="loader-label">Winding eleven years</span>
-        <span class="loader-track" aria-hidden="true"><span id="loader-fill" class="loader-fill"></span></span>
+    <main id="stage" aria-label="Varna Weather Galaxy 3D artwork" aria-describedby="keys">
+      <div id="loader" class="loader is-indeterminate" role="status" aria-live="polite">
+        <span class="loader-label">Winding eleven years</span>
+        <span class="loader-track"><span id="loader-fill" class="loader-fill"></span></span>
+        <span id="loader-pct" class="loader-pct">0%</span>
       </div>
 
       <div id="islands" class="islands" aria-hidden="true"><p id="reader" class="reader"></p></div>
 
       <header class="title">
         <nav class="crumbs" aria-label="Gallery">
-          <a href="../"><span aria-hidden="true">←</span> Gallery</a><!-- next -->
+          <a href="../">data-art</a><span aria-hidden="true">/</span><span aria-current="page">varna-weather-galaxy</span><!-- next -->
         </nav>
         <h1>Varna Weather Galaxy</h1>
-        <p class="lead">Eleven years of weather over the Black Sea, wound hour by hour into one thread.</p>
+        <p class="lead">Eleven years over the Black Sea, wound hour by hour into one thread.</p>
+        <dl class="stats">
+          <div><dt>Hours</dt><dd id="stat-hours">—</dd></div>
+          <div><dt>Days</dt><dd id="stat-days">—</dd></div>
+          <div><dt>Span</dt><dd id="stat-span">—</dd></div>
+        </dl>
         <div class="legend">
-          <label for="lens">Colour</label>
-          <select id="lens" class="lens" aria-keyshortcuts="C"></select>
-          <span id="legend-low" class="legend-end"></span>
+          <div class="legend-head">
+            <label for="lens">Colour shows</label>
+            <select id="lens" class="lens" aria-keyshortcuts="C"></select>
+          </div>
           <span id="legend-bar" class="legend-bar" aria-hidden="true"></span>
-          <span id="legend-high" class="legend-end"></span>
+          <div class="legend-ticks">
+            <span id="legend-low"></span>
+            <span id="legend-high"></span>
+          </div>
         </div>
+        <div class="header-pills">
+          <p class="phase-pill" aria-live="polite">
+            <span class="pulse" aria-hidden="true"></span>
+            <span id="phase-name" class="phase-name">Loading</span>
+            <span id="phase" class="phase-desc"></span>
+          </p>
+          <button
+            id="about-toggle"
+            class="about-pill"
+            type="button"
+            aria-expanded="false"
+            aria-controls="about-sheet"
+            aria-keyshortcuts="I"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+              <circle cx="8" cy="8" r="6" />
+              <path d="M8 7.2v3.6" />
+              <circle cx="8" cy="5.1" r="0.55" fill="currentColor" stroke="none" />
+            </svg>
+            <span>About</span>
+          </button>
+        </div>
+        <p id="status" class="status" hidden></p>
       </header>
 
-      <aside id="card" class="card" aria-label="One day" hidden>
-        <header><h2 id="day-title"></h2></header>
-        <canvas id="plate-canvas" class="plate-canvas" aria-hidden="true"></canvas>
-        <p class="plate-note">Temperature and rain, hour by hour</p>
-        <dl class="facts">
-          <div><dt>Air</dt><dd id="day-air"></dd></div>
-          <div><dt>Wind</dt><dd id="day-wind"></dd></div>
-          <div><dt>Rain</dt><dd id="day-rain"></dd></div>
-          <div><dt>Humidity</dt><dd id="day-humidity"></dd></div>
-          <div><dt>Pressure</dt><dd id="day-pressure"></dd></div>
-        </dl>
-        <footer>
-          <a id="day-link" class="source" target="_blank" rel="noopener noreferrer">Source <span aria-hidden="true">↗</span></a>
-        </footer>
-      </aside>
+      <aside id="about-sheet" class="about-sheet" aria-label="About Varna Weather Galaxy and its data" hidden>
+        <div class="about-head">
+          <div>
+            <p class="about-eyebrow">Field Notes · Varna, Bulgaria</p>
+            <h2>About Varna Weather Galaxy</h2>
+          </div>
+          <button id="about-close" class="icon-button" type="button" aria-label="Close about panel">
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <path d="M4.2 4.2 11.8 11.8M11.8 4.2 4.2 11.8" />
+            </svg>
+          </button>
+        </div>
 
-      <aside id="about" class="about" aria-label="About Varna Weather Galaxy" hidden>
-        <header><h2>About Varna Weather Galaxy</h2></header>
-        <p>
+        <p class="about-copy">
           Every hour of weather over one city on the Black Sea, from the first of January 2015 to the last night of 2025. The hours form a single unbroken thread.
         </p>
-        <section>
-          <h3>How to read it</h3>
-          <dl class="reading">
+
+        <section class="about-section">
+          <h3>Reading the sculpture</h3>
+          <dl class="about-key">
             <div>
-              <dt>One turn is a year</dt>
-              <dd>The years lie one outside the other. Winter always falls on one side and summer on the other.</dd>
+              <dt>Turns</dt>
+              <dd>One turn is a year, and the years lie one outside the other. Winter always falls on one side and summer on the other.</dd>
             </div>
             <div>
-              <dt>One coil is a day</dt>
-              <dd>The thread swings out while the air is warmer than that day’s average and back in at night, so clear summer days make wide loops.</dd>
+              <dt>Coils</dt>
+              <dd>One coil is a day. The thread swings out while the air is warmer than that day’s average and back in at night, so clear summer days make wide loops.</dd>
             </div>
             <div>
-              <dt>Height is pressure</dt>
-              <dd>Settled air lifts the thread. Storms drag it down.</dd>
+              <dt>Height</dt>
+              <dd>High pressure lifts the thread. Storms drag it down.</dd>
             </div>
             <div>
-              <dt>Light is weather</dt>
-              <dd>Rain makes an hour spark, and humid air loosens it into mist. The bright trail is the hour you are hearing.</dd>
+              <dt>Light</dt>
+              <dd>Rain makes an hour spark, and humid air loosens it into mist. The bright trail is the hour being read, which is also what you hear.</dd>
+            </div>
+            <div>
+              <dt>Views</dt>
+              <dd><strong>Galaxy</strong> lies flat. <strong>Climb</strong> stacks the years, and warmth sets how far out they reach. <strong>Storm</strong> lets each hour blow away on its own wind.</dd>
             </div>
           </dl>
         </section>
-        <section>
-          <h3>Visit the furthest days</h3>
-          <div id="picks" class="picks"></div>
+
+        <section class="about-section">
+          <h3>The furthest days <span class="about-subhint">click to visit</span></h3>
+          <div id="about-moments" class="moments"></div>
         </section>
-        <section>
-          <h3>The data</h3>
+
+        <section class="about-section">
+          <h3>Data &amp; archive</h3>
           <dl class="facts">
-            <div><dt>Record</dt><dd id="about-catalog"></dd></div>
-            <div><dt>Span</dt><dd id="about-span"></dd></div>
-            <div><dt>Place</dt><dd>43.21° N, 27.91° E</dd></div>
+            <div><dt>Record</dt><dd id="about-catalog">—</dd></div>
+            <div><dt>Place</dt><dd id="about-place">—</dd></div>
           </dl>
-          <a class="source" href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener noreferrer">Open-Meteo <span aria-hidden="true">↗</span></a>
+          <div class="about-actions">
+            <a id="about-source" class="button-secondary" target="_blank" rel="noopener noreferrer">
+              Open-Meteo <span aria-hidden="true">↗</span>
+            </a>
+            <button id="still" class="button-secondary" type="button" aria-keyshortcuts="P">Save a still</button>
+          </div>
         </section>
       </aside>
+
+      <aside id="inspector" class="inspector" aria-live="off" aria-label="Day details" hidden>
+        <figure class="plate">
+          <canvas id="plate-canvas" class="plate-canvas" aria-hidden="true"></canvas>
+          <figcaption class="plate-note">24 hours · temperature and rain</figcaption>
+        </figure>
+        <div class="caption">
+          <div class="caption-head">
+            <h2 id="day-title"></h2>
+            <span id="day-held" class="badge" hidden>Held</span>
+          </div>
+          <dl class="facts">
+            <div><dt>Air</dt><dd id="day-air"></dd></div>
+            <div><dt>Wind</dt><dd id="day-wind"></dd></div>
+            <div><dt>Rain</dt><dd id="day-rain"></dd></div>
+            <div><dt>Humidity</dt><dd id="day-humidity"></dd></div>
+            <div><dt>Pressure</dt><dd id="day-pressure"></dd></div>
+          </dl>
+          <a id="day-link" class="button-secondary" target="_blank" rel="noopener noreferrer">
+            Open-Meteo archive <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </aside>
+
+      <p class="hint" id="hint">Hover a coil to recall a day · click to hold · press S for sound</p>
+
+      <section class="dock" aria-label="Controls">
+        <span class="cycle" aria-hidden="true"><span id="cycle-fill" class="cycle-fill"></span></span>
+
+        <div class="dock-group">
+          <button id="pause" class="icon-button" type="button" aria-label="Pause" aria-pressed="false" aria-keyshortcuts="Space">
+            <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="2.5" height="10" rx="0.75" /><rect x="9.5" y="3" width="2.5" height="10" rx="0.75" /></svg>
+            <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.4v9.2a.6.6 0 0 0 .9.5l7.3-4.6a.6.6 0 0 0 0-1L5.9 2.9a.6.6 0 0 0-.9.5Z" /></svg>
+          </button>
+          <button id="reset" class="icon-button" type="button" aria-label="Reset view" aria-keyshortcuts="R">
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.75 8a5.25 5.25 0 1 0 1.6-3.77" /><path d="M2.5 2.75v2.5H5" /></svg>
+          </button>
+          <button id="recall" class="icon-button" type="button" aria-label="Recall a day" title="Recall a day (N)" aria-keyshortcuts="N">
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h2c1 0 2 .5 2.5 1.4l2 4.2c.5.9 1.5 1.4 2.5 1.4h2M2.5 11.5h2c.9 0 1.7-.4 2.3-1M9.2 5.5c.6-.6 1.4-1 2.3-1h2M12 2.75l1.75 1.75L12 6.25M12 9.75l1.75 1.75L12 13.25" /></svg>
+          </button>
+          <button id="quiet" class="icon-button" type="button" aria-label="Quiet view" title="Quiet view (H)" aria-keyshortcuts="H">
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.75H2.75V6M10 2.75h3.25V6M13.25 10v3.25H10M6 13.25H2.75V10" /></svg>
+          </button>
+        </div>
+
+        <span class="divider" aria-hidden="true"></span>
+
+        <fieldset class="segmented">
+          <legend>Sculpture state</legend>
+          <span class="segmented-indicator" aria-hidden="true"></span>
+          <label><input type="radio" name="mode" value="auto" checked aria-keyshortcuts="1" /><span>Auto</span></label>
+          <label><input type="radio" name="mode" value="galaxy" aria-keyshortcuts="2" /><span>Galaxy</span></label>
+          <label><input type="radio" name="mode" value="climb" aria-keyshortcuts="3" /><span>Climb</span></label>
+          <label><input type="radio" name="mode" value="storm" aria-keyshortcuts="4" /><span>Storm</span></label>
+        </fieldset>
+
+        <span class="divider" aria-hidden="true"></span>
+
+        <label class="switch">
+          <input id="labels" type="checkbox" role="switch" checked aria-keyshortcuts="L" />
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          <span>Labels</span>
+        </label>
+
+        <label class="switch">
+          <input id="sound" type="checkbox" role="switch" aria-keyshortcuts="S" />
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          <span>Sound</span>
+        </label>
+
+        <span class="divider" aria-hidden="true"></span>
+
+        <div class="year-control">
+          <label for="year" id="year-label" class="year-label">All years</label>
+          <input id="year" type="range" min="2015" max="2025" step="1" value="2020" />
+          <button id="year-all" type="button" class="chip" hidden>All</button>
+        </div>
+
+        <p class="kbd-hints" aria-hidden="true">
+          <span><kbd>␣</kbd> pause</span>
+          <span><kbd>1</kbd>–<kbd>4</kbd> state</span>
+          <span><kbd>C</kbd> colour</span>
+          <span><kbd>I</kbd> info</span>
+          <span><kbd>N</kbd> recall</span>
+          <span><kbd>H</kbd> quiet</span>
+        </p>
+      </section>
+
+      <p id="keys" class="sr-only">
+        Keyboard: Space pauses, R resets the view, 1 to 4 choose Auto, Galaxy, Climb or Storm, N recalls a day at
+        random, C changes what the colour shows, L toggles labels, S toggles sound, I toggles the About panel, H
+        hides the controls for a quiet view, P saves a still, arrow keys orbit, plus and minus zoom, Escape closes
+        the panel or releases a held day.
+      </p>
     </main>
 
     <script type="module" src="/src/main.js"></script>

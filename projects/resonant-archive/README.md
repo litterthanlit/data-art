@@ -51,13 +51,13 @@ Outputs:
 - **Canon** → nine centuries sorted by time and harmonic complexity
 - **Harmonic** → continents of musical likeness with build-time named regions
 - **Overtone** → filaments vibrate with harmonic standing waves in a slow curl current
-- **Sound** (muted by default, toggle with the Sound button or `S`) → procedural Web Audio felt-piano & concert-hall reverb plays the piece you point at or open's real 16-bar harmonic reduction in sync with a luminous pulse travelling down the 3D filament
+- **Sound** (muted by default, toggle via dock or `S`) → procedural Web Audio felt-piano & concert-hall reverb plays the hovered or held piece's real 16-bar harmonic reduction in sync with a luminous pulse travelling down the 3D filament
 
 ## Interaction
 
-- Point at a thread for its title and composer. Click it for its harmony, and press Listen to hear it.
+- Hover a thread to recall a score and inspect its 16-bar harmonic reduction. Click to hold it; `Escape` to release.
 - Drag to orbit, scroll or pinch to zoom.
-- Keys: `Space` plays or pauses the tour of the views, `1` to `3` choose a view, `N` opens a piece at random, `F` full screen, `S` sound, `L` labels, `P` saves a 3840 px image, `R` resets the view, arrows turn, `+` and `-` zoom, `I` About, `Esc` closes.
+- Keys: `Space` to pause, `R` to reset, `1`–`4` for Auto, Canon, Harmonic and Overtone, `L` for labels, `S` for sound, `I` for About, `N` to recall one at random, `H` for a quiet full-screen view, `P` to save a 3840 px still, arrow keys to orbit, `+` / `-` to zoom.
 - With `prefers-reduced-motion`, auto-cycling settles on Harmonic, time slows, and overtone motion is capped.
 
 This is a data sculpture, not a score browser.
