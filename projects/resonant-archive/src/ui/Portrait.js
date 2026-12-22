@@ -1,12 +1,18 @@
 import { GRAINS, powderOf } from "../score/powder.js";
+import { formatNote } from "./readouts.js";
 
 const SPRINKLE = 1100; // milliseconds the powder takes to fall into place
 const IVORY = [255, 240, 214];
+const RISE = 0.25; // of the picture, from its middle to the highest note
+const LEFT = 54; // pixels, clear of the note names
+const RIGHT = 24;
 
-// The recalled score in close-up: the same powder the sculpture draws it with, sprinkled onto the card.
+// The recalled score in close-up: the same powder the sculpture draws it with, sprinkled onto the card
+// between the names of its lowest and highest notes.
 export class Portrait {
-  constructor(canvas) {
+  constructor(canvas, guides) {
     this.canvas = canvas;
+    this.guides = guides; // lowest, highest
     this.context = canvas.getContext("2d");
     this.calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     this.work = null;
@@ -23,6 +29,13 @@ export class Portrait {
     this.work = work;
     this.powder = powderOf(archive, work);
     this.colors = colorsOf(archive, work, this.powder);
+    const { range } = this.powder;
+    range.forEach(({ note, height }, i) => {
+      this.guides[i].textContent = formatNote(note);
+      this.guides[i].style.top = `${(0.5 - height * RISE) * 100}%`;
+    });
+    const [low, high] = range.map(({ note }) => formatNote(note));
+    this.canvas.setAttribute("aria-label", `The tune, moving between ${low} and ${high}`);
     this.began = this.calm.matches ? -Infinity : performance.now();
     this.draw(performance.now());
   }
@@ -48,9 +61,9 @@ export class Portrait {
     const { data } = this.image;
     data.fill(0);
 
-    const margin = 24 * scale;
-    const length = width - margin * 2;
-    const rise = height * 0.27;
+    const left = LEFT * scale;
+    const length = width - left - RIGHT * scale;
+    const rise = height * RISE;
     const time = (now - this.began) / SPRINKLE;
     for (let i = GRAINS - 1; i >= 0; i -= 1) {
       const [along, level, leads] = [spots[i * 3], spots[i * 3 + 1], spots[i * 3 + 2]];
@@ -59,7 +72,7 @@ export class Portrait {
       if (fallen === 0) continue;
       const beat = playhead < 0 ? 0 : Math.exp(-((along - playhead) ** 2) * 700);
       const spread = Math.min(length * 0.105, height * 0.25) * (leads ? 1 : 0.67) * (1 - 0.7 * (along * 2 - 1) ** 4) * (1 + beat * 1.5);
-      const x = margin + along * length + front * spread * 0.5;
+      const x = left + along * length + front * spread * 0.5;
       const y = height / 2 - level * rise - up * spread - (1 - fallen) * height * (0.1 + die * 0.5);
       const radius = (leads ? 0.52 : 0.44) * Math.exp((size - 0.5) * 1.5) * (1 + beat * 0.6) * scale;
       const lit = Math.min(1, beat);

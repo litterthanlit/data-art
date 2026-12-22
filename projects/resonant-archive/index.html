@@ -85,7 +85,7 @@
             </div>
             <div>
               <dt>Tunes</dt>
-              <dd>Point at a thread and its powder draws the tune from left to right, high notes high. The bright line joins the highest note of each part, and the notes under it run beneath.</dd>
+              <dd>Point at a thread and its powder draws the tune from left to right, high notes high. The bright line joins the highest note of each part, and the other notes heard there run beneath. The card names the lowest and highest: C4 is the middle C of a piano, and C5 the C above it.</dd>
             </div>
             <div>
               <dt>Views</dt>
@@ -114,7 +114,14 @@
       </aside>
 
       <aside id="inspector" class="inspector" aria-live="off" aria-label="Score details" hidden>
-        <canvas id="portrait" class="plate-canvas" aria-hidden="true"></canvas>
+        <figure class="tune">
+          <div class="plate-canvas">
+            <span id="note-low" class="note-guide" aria-hidden="true"></span>
+            <span id="note-high" class="note-guide" aria-hidden="true"></span>
+            <canvas id="portrait" role="img"></canvas>
+          </div>
+          <figcaption class="tune-note">Its notes, from start to end</figcaption>
+        </figure>
         <div class="caption">
           <div class="caption-head">
             <h2 id="work-title"></h2>
@@ -127,7 +134,7 @@
           <p id="work-composer" class="composer"></p>
           <p id="work-facts" class="particulars"></p>
           <div class="card-foot">
-            <span class="card-hint">Click to hold</span>
+            <span class="card-hint">Click to keep open</span>
             <a id="work-link" class="card-link" target="_blank" rel="noopener noreferrer">
               Open the score <span aria-hidden="true">↗</span>
             </a>

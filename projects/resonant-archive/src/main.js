@@ -44,7 +44,10 @@ async function boot() {
   audio?.dispose();
 
   labels = new Labels(document.getElementById("islands"), archive.meta.islands, { detailZoom: 70, unit: " works" });
-  portrait = new Portrait(document.getElementById("portrait"));
+  portrait = new Portrait(document.getElementById("portrait"), [
+    document.getElementById("note-low"),
+    document.getElementById("note-high"),
+  ]);
 
   const cycleFill = document.getElementById("cycle-fill");
 
@@ -293,7 +296,7 @@ function showWork(index, isHeld) {
 
   const { name, code } = splitTitle(work.title);
   document.getElementById("work-title").textContent = name;
-  document.getElementById("work-code").textContent = code;
+  document.getElementById("work-code").textContent = code && `File ${code}`;
   document.getElementById("work-composer").textContent = work.composer;
   document.getElementById("work-facts").textContent = [
     formatDate(work),

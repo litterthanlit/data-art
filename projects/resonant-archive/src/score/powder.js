@@ -8,6 +8,7 @@ const dice = Float32Array.from({ length: GRAINS * 4 }, (_, i) => fract(Math.sin(
 // The sculpture and the card both draw this, so they show the same tune.
 //   spots   along (0 first, 1 last), height (-1 lowest note, 1 highest), 1 in the top line and 0 under it
 //   drifts  up and toward the viewer from there (-1 to 1, mostly near 0), then two dice
+//   range   its lowest and highest notes, and the height of each
 export function powderOf({ segments, voicings }, work) {
   const chords = Array.from({ length: segments }, (_, part) => {
     const from = (work * segments + part) * 4;
@@ -44,7 +45,7 @@ export function powderOf({ segments, voicings }, work) {
     spots.set([(part + t * length + 0.5) / segments, from + (to - from) * t * t * (3 - 2 * t), Number(leads)], i * 3);
     drifts.set([drift(b, fract(c * 57.3)), drift(fract(b * 97.13), fract(d * 71.9)), c, d], i * 4);
   }
-  return { spots, drifts };
+  return { spots, drifts, range: [low, high].map((note) => ({ note, height: height(note) })) };
 }
 
 // Two even dice make one that lands mostly near 0 and ever more rarely further out, up to 1 either way.

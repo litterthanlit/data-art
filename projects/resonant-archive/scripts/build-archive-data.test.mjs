@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GRAINS, powderOf } from "../src/score/powder.js";
-import { formatDate, splitTitle } from "../src/ui/readouts.js";
+import { formatDate, formatNote, splitTitle } from "../src/ui/readouts.js";
 import { sampleWorks } from "./build-archive-data.mjs";
 import { decodeScore, readable } from "./names.mjs";
 import { parseKern, parseKernDuration, parseKernNote, SEGMENTS } from "./parse-kern.mjs";
@@ -156,7 +156,7 @@ test("scores saved in Latin-1 keep their umlauts", () => {
 
 test("the card splits off file numbers and never states a stand-in year", () => {
   assert.deepEqual(splitTitle("Daolaji (C0283)"), { name: "Daolaji", code: "C0283" });
-  assert.deepEqual(splitTitle("Ich stand auf hohem Berge, (Q0155O.)"), { name: "Ich stand auf hohem Berge", code: "Q0155O." });
+  assert.deepEqual(splitTitle("Ich stand auf hohem Berge, (Q0155O.)"), { name: "Ich stand auf hohem Berge", code: "Q0155O" });
   assert.deepEqual(splitTitle("Gloria Patri (1)"), { name: "Gloria Patri (1)", code: "" });
   assert.deepEqual(splitTitle("Miserere (BWV 330)"), { name: "Miserere (BWV 330)", code: "" });
   assert.equal(formatDate({ date: "1885", composer: "Chinese Folk Tradition" }), "Undated");
@@ -164,10 +164,14 @@ test("the card splits off file numbers and never states a stand-in year", () => 
   assert.equal(formatDate({ date: "c. 1000–1300", composer: "Gregorian Tradition" }), "c. 1000–1300");
 });
 
+test("notes are named by letter and octave", () => {
+  assert.deepEqual([60, 72, 67, 63, 21].map(formatNote), ["C4", "C5", "G4", "E♭4", "A0"]);
+});
+
 test("a score's powder follows its highest notes, with the others beneath", () => {
   const segments = 4;
   const voicings = new Uint8Array([48, 60, 0, 0, 50, 72, 0, 0, 48, 66, 0, 0, 60, 0, 0, 0]);
-  const { spots } = powderOf({ segments, voicings }, 0);
+  const { spots, range } = powderOf({ segments, voicings }, 0);
   const near = (part, leads) => {
     const heights = [];
     for (let i = 0; i < GRAINS; i += 1) {
@@ -176,7 +180,7 @@ test("a score's powder follows its highest notes, with the others beneath", () =
     }
     return heights.length ? heights.reduce((a, b) => a + b) / heights.length : null;
   };
-  // 48 is the lowest note (-1) and 72 the highest (1).
+  assert.deepEqual(range, [{ note: 48, height: -1 }, { note: 72, height: 1 }]);
   [0, 1, 0.5, 0].forEach((height, part) => assert.ok(Math.abs(near(part, 1) - height) < 0.03, `top note of part ${part}`));
   assert.ok(Math.abs(near(0, 0) + 1) < 0.03);
   assert.equal(near(3, 0), null, "the last part has one note, so nothing runs beneath it");
