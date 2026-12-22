@@ -69,7 +69,7 @@
         </div>
 
         <p class="about-copy">
-          Nine centuries of public-domain music, from Gregorian chant to ragtime and folk song. Each score is one thread, and its bends follow the harmony from the first bar to the last.
+          Nine centuries of public-domain music, from Gregorian chant to ragtime and folk song. Each score is one trail of fine powder, and its bends follow the harmony from the first bar to the last.
         </p>
 
         <section class="about-section">
@@ -81,11 +81,15 @@
             </div>
             <div>
               <dt>Threads</dt>
-              <dd>The curve follows Elaine Chew’s Spiral Array through sixteen parts of the score. More voices make a wider thread.</dd>
+              <dd>A thread’s curve follows Elaine Chew’s Spiral Array through sixteen parts of the score, and the powder takes its colour from the harmony there. More voices make a wider trail.</dd>
+            </div>
+            <div>
+              <dt>Tunes</dt>
+              <dd>Point at a thread and its powder draws the tune from left to right, high notes high. The bright line joins the highest note of each part, and the other notes heard there run beneath. The card names the lowest and highest: C4 is the middle C of a piano, and C5 the C above it.</dd>
             </div>
             <div>
               <dt>Views</dt>
-              <dd><strong>Canon</strong> sorts by date and complexity. <strong>Harmonic</strong> gathers works by musical likeness through 3D UMAP. <strong>Overtone</strong> sets the threads vibrating.</dd>
+              <dd><strong>Canon</strong> sorts by date and complexity. More than half are folk songs with no known date, so they stand together in the late 1800s. <strong>Harmonic</strong> gathers works by musical likeness through 3D UMAP. <strong>Overtone</strong> sets the threads vibrating.</dd>
             </div>
             <div>
               <dt>Sound</dt>
@@ -110,9 +114,13 @@
       </aside>
 
       <aside id="inspector" class="inspector" aria-live="off" aria-label="Score details" hidden>
-        <figure class="plate">
-          <canvas id="plate-canvas" class="plate-canvas" aria-hidden="true"></canvas>
-          <figcaption id="plate-note" class="plate-note">16-bar harmonic reduction</figcaption>
+        <figure class="tune">
+          <div class="plate-canvas">
+            <span id="note-low" class="note-guide" aria-hidden="true"></span>
+            <span id="note-high" class="note-guide" aria-hidden="true"></span>
+            <canvas id="portrait" role="img"></canvas>
+          </div>
+          <figcaption class="tune-note">Its notes, from start to end</figcaption>
         </figure>
         <div class="caption">
           <div class="caption-head">
@@ -124,15 +132,14 @@
             </button>
           </div>
           <p id="work-composer" class="composer"></p>
-          <dl class="facts">
-            <div><dt>Date</dt><dd id="work-date"></dd></div>
-            <div><dt>Key</dt><dd id="work-key"></dd></div>
-            <div><dt>Voice</dt><dd id="work-texture"></dd></div>
-            <div><dt>World</dt><dd id="work-tradition"></dd></div>
-          </dl>
-          <a id="work-link" class="button-secondary" target="_blank" rel="noopener noreferrer">
-            Inspect score <span aria-hidden="true">↗</span>
-          </a>
+          <p id="work-facts" class="particulars"></p>
+          <div class="card-foot">
+            <span class="card-hint">Click to keep open</span>
+            <a id="work-link" class="card-link" target="_blank" rel="noopener noreferrer">
+              Open the score <span aria-hidden="true">↗</span>
+            </a>
+            <span id="work-code" class="card-code"></span>
+          </div>
         </div>
       </aside>
 
