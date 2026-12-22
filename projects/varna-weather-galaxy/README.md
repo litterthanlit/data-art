@@ -18,7 +18,7 @@ Eleven years of hourly weather over Varna, on the Black Sea, wound into one unbr
 
 ## Interaction
 
-- Hover a coil to recall a day. Click to hold it, and its 24 hours light up in turn.
+- Hover a coil to recall a day. Click to hold it, and its 24 hours light up in turn. Close the card or press `Escape` to let it go.
 - Drag to orbit, scroll or pinch to zoom.
 - The slider keeps one year lit. The menu above the legend changes what the colour shows.
 - **Sound** plays wind, rain and a low drone that follow the hour being read.

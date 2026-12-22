@@ -33,7 +33,6 @@ async function boot() {
     if (day === null) return;
     const held = state.held === day;
     $("inspector").classList.toggle("is-held", held);
-    $("day-held").hidden = !held;
     const { low, high, wind, windFrom, rain, humidity, pressure } = days[day];
     $("day-title").textContent = formatDate(dateOf(day));
     $("day-air").textContent = `${formatDegrees(low)} to ${formatDegrees(high)}`;
@@ -65,6 +64,7 @@ async function boot() {
   const frame = new Frame({
     name: SLUG,
     still: () => scene.still(),
+    setHoverable: (on) => scene.setHoverable(on),
     onQuiet: (on) => {
       scene.setHoverable(!on);
       scene.setInset(frame.inset);

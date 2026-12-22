@@ -480,10 +480,6 @@ input {
   color: var(--ember);
 }
 
-.badge[hidden] {
-  display: none;
-}
-
 .facts {
   display: grid;
   margin: 0;

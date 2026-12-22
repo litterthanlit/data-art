@@ -1,5 +1,6 @@
-// What every piece has around its sculpture: the About sheet, a quiet view for rooms and projectors, and
-// saving a still. The page supplies #about-toggle, #about-sheet, #about-close, #quiet and #still.
+// What every piece has around its sculpture: the About sheet, the way out of a held item's card, a quiet view
+// for rooms and projectors, and saving a still. The page supplies #about-toggle, #about-sheet, #about-close,
+// #inspector, #card-close, #recall, #quiet and #still.
 import "./frame.css";
 
 const STIR_MS = 2600;
@@ -8,15 +9,19 @@ const PANELS = [".title", ".dock", ".hint", ".inspector", ".about-sheet"];
 
 export class Frame {
   // `still()` answers with a Blob of the artwork. `onQuiet(on)` hears the quiet view open and close.
-  constructor({ name, still, onQuiet = () => {} }) {
+  // `setHoverable(on)` lets the artwork answer the pointer or not, and turning it off lets go of a held item.
+  constructor({ name, still, setHoverable, onQuiet = () => {} }) {
     this.name = name;
     this.still = still;
+    this.setHoverable = setHoverable;
     this.onQuiet = onQuiet;
     this.quiet = false;
     this.aboutOpen = false;
     this.sheet = document.getElementById("about-sheet");
     this.aboutToggle = document.getElementById("about-toggle");
     this.quietButton = document.getElementById("quiet");
+    this.card = document.getElementById("inspector");
+    this.closedCard = null;
     this.panels = [];
     this.measured = -Infinity;
 
@@ -42,6 +47,9 @@ export class Frame {
       this.setAbout(false);
       this.aboutToggle.focus();
     });
+    on(document.getElementById("card-close"), "click", () => this.closeCard());
+    on(window, "pointermove", (event) => this.leaveCard(event));
+    on(window, "pointerdown", () => this.leaveCard());
     on(document.getElementById("still"), "click", () => this.saveStill());
     on(this.quietButton, "click", () => this.setQuiet(true));
     on(this.exit, "click", () => this.setQuiet(false));
@@ -80,6 +88,27 @@ export class Frame {
     this.sheet.hidden = !open;
     this.aboutToggle.setAttribute("aria-expanded", String(open));
     document.body.classList.toggle("about-open", open);
+  }
+
+  // A pointer that closed the card is still where the card was, over whatever lies behind it. The artwork
+  // waits for it to leave that place or press again, or the next card would open there at once.
+  closeCard() {
+    const place = this.card.getBoundingClientRect();
+    this.setHoverable(false);
+    if (this.pointing) {
+      this.closedCard = place;
+    } else {
+      this.setHoverable(true);
+      document.getElementById("recall").focus();
+    }
+  }
+
+  leaveCard(event) {
+    if (!this.closedCard || this.quiet) return;
+    const { left, right, top, bottom } = this.closedCard;
+    if (event && event.clientX > left && event.clientX < right && event.clientY > top && event.clientY < bottom) return;
+    this.closedCard = null;
+    this.setHoverable(true);
   }
 
   setQuiet(on) {

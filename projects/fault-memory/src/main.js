@@ -73,6 +73,7 @@ async function boot() {
   frame = new Frame({
     name: SLUG,
     still: () => scene.still(),
+    setHoverable: (on) => scene.setHoverable(on),
     onQuiet: (on) => {
       scene.setHoverable(!on);
       scene.setInset(frame.inset);
@@ -303,7 +304,6 @@ function showEvent(index) {
   inspector.setAttribute("aria-live", state.held === index ? "polite" : "off"); // hovering would never stop talking
   inspector.hidden = false;
   inspector.classList.toggle("is-held", state.held === index);
-  document.getElementById("event-held").hidden = state.held !== index;
   hint.hidden = true;
 
   document.getElementById("event-title").textContent = ev.place;

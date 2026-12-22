@@ -340,6 +340,15 @@ body.is-stirred .quiet-exit,
   .title :is(.lead, .stats, .legend-ticks) {
     display: none;
   }
+
+  /* Short enough for the name of the item and its close button to show without scrolling. */
+  aside.inspector .plate-note {
+    display: none;
+  }
+
+  aside.inspector .plate-canvas {
+    height: 60px;
+  }
 }
 
 /* In a short window the details scroll rather than cover the controls. */
@@ -347,6 +356,30 @@ aside.inspector {
   max-height: calc(100dvh - var(--gutter) * 2 - var(--dock-height, 60px) - 8px);
   overflow-y: auto;
   scrollbar-width: thin;
+}
+
+/* A card that follows the pointer never gets in its way. Only a held one can be used, and closed. */
+aside.inspector:not(.is-held) {
+  pointer-events: none;
+}
+
+aside.inspector:not(.is-held) .card-close {
+  display: none;
+}
+
+/* As tall as the title beside it, so a card does not grow when it is held. */
+.icon-button.card-close {
+  position: relative;
+  flex: none;
+  margin: -6px -8px -6px 0;
+  color: var(--ink);
+}
+
+/* The button is 32 px and answers to 44. */
+.card-close::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
 }
 
 @media (max-width: 560px) {
