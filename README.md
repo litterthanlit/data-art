@@ -6,6 +6,7 @@ All pieces build into one site, served under one domain: see [site/README.md](si
 
 ## Projects
 
+- [Inner Weather](projects/inner-weather)
 - [Varna Weather Galaxy](projects/varna-weather-galaxy)
 - [Trade Organism](projects/trade-organism)
 - [Solar Wind Breath](projects/solar-wind-breath)
