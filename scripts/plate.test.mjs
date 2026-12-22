@@ -4,7 +4,7 @@ import { GET } from "../api/plate.js";
 
 const ID = "2d484387-2509-5e8e-2c43-22f9981972eb";
 const realFetch = globalThis.fetch;
-const ask = (image) => GET(new Request(`http://localhost/api/plate/?image=${encodeURIComponent(image)}`));
+const ask = (image, more = "") => GET(new Request(`http://localhost/api/plate/?image=${encodeURIComponent(image)}${more}`));
 afterEach(() => {
   globalThis.fetch = realFetch;
 });
@@ -29,6 +29,18 @@ test("a picture narrower than the usual width is asked for smaller", async () =>
   const answer = await ask(ID);
   assert.equal(answer.status, 200);
   assert.equal(await answer.text(), "small");
+});
+
+test("the light picture is asked for at its own width, and no other width is allowed", async () => {
+  const asked = [];
+  globalThis.fetch = async (url) => {
+    asked.push(url);
+    return new Response("light", { headers: { "content-type": "image/jpeg" } });
+  };
+  assert.equal((await ask(ID, "&width=400")).status, 200);
+  assert.deepEqual(asked, [`https://www.artic.edu/iiif/2/${ID}/full/400,/0/default.jpg`]);
+  for (const width of ["", "401", "5000", "full"]) assert.equal((await ask(ID, `&width=${width}`)).status, 400);
+  assert.equal(asked.length, 1);
 });
 
 test("only a museum image id is ever fetched", async () => {

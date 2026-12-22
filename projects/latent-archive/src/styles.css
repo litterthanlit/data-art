@@ -358,7 +358,7 @@ input {
   height: calc(100% - 48px);
   object-fit: contain;
   filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.45));
-  animation: develop 900ms var(--ease);
+  animation: develop 320ms var(--ease);
 }
 
 .plate-note {

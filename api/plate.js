@@ -3,16 +3,19 @@
 // from applications, prefer the first of these widths, and ask that the answers are cached.
 const IMAGE_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const WIDTHS = [843, 600, 400, 200]; // the museum refuses to enlarge a picture past its own width
+const LIGHT = "400"; // the one other width a page may ask for, to show something sooner
 const YEAR = 31536000;
 
 export async function GET(request) {
-  const id = new URL(request.url, "http://localhost").searchParams.get("image") ?? "";
-  if (!IMAGE_ID.test(id)) return refuse(400);
+  const asked = new URL(request.url, "http://localhost").searchParams;
+  const id = asked.get("image") ?? "";
+  const most = asked.get("width");
+  if (!IMAGE_ID.test(id) || (most !== null && most !== LIGHT)) return refuse(400);
 
   let answer;
   try {
     const signal = AbortSignal.timeout(9000);
-    for (const width of WIDTHS) {
+    for (const width of WIDTHS.filter((w) => most === null || w <= Number(most))) {
       answer = await fetch(`https://www.artic.edu/iiif/2/${id}/full/${width},/0/default.jpg`, {
         headers: { "AIC-User-Agent": "artwork-viewer" },
         signal,

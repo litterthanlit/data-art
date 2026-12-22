@@ -12,8 +12,9 @@ export function formatEra(window) {
 }
 
 // api/plate.js fetches the picture, since the museum's host turns away pictures embedded in other sites.
-export function imageUrl(work) {
-  return `/api/plate/?image=${work.image}`;
+// The light one is about a quarter of the size and arrives first.
+export function imageUrl(work, { light = false } = {}) {
+  return `/api/plate/?image=${work.image}${light ? "&width=400" : ""}`;
 }
 
 export function workUrl(work) {
