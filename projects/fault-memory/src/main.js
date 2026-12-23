@@ -3,6 +3,7 @@ import "@fontsource-variable/geist-mono";
 import { Frame } from "../../../shared/Frame.js";
 import { Labels } from "../../../shared/Labels.js";
 import { Paper } from "../../../shared/Paper.js";
+import { States } from "../../../shared/States.js";
 import "./styles.css";
 import { describeEvent, loadFaults, MissingFaultDataError } from "./archive/loadFaults.js";
 import { FaultScene } from "./scene/FaultScene.js";
@@ -11,7 +12,7 @@ import { formatDepthFilter, formatDepthZone, formatEnergy, usgsUrl } from "./ui/
 
 const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 const SLUG = "fault-memory";
-const state = { paused: false, mode: "auto", depthMin: 0, held: null, labels: true };
+const state = { paused: false, mode: "mantle", depthMin: 0, held: null, labels: true };
 
 let activeScene = null;
 let mantleLabels = null;
@@ -19,6 +20,7 @@ let mechanicsLabels = null;
 let plate = null;
 let catalog = null;
 let frame = null;
+let states = null;
 let cleanupControls = () => {};
 let bootRun = 0;
 let bootController = null;
@@ -36,6 +38,7 @@ async function boot() {
   cleanupControls();
   activeScene?.dispose();
   frame?.dispose();
+  states?.dispose();
   mantleLabels?.dispose();
   mechanicsLabels?.dispose();
 
@@ -43,8 +46,6 @@ async function boot() {
   mantleLabels = new Labels(islands, catalog.meta.mantleLabels, { detailZoom: 68 });
   mechanicsLabels = new Labels(islands, catalog.meta.mechanicsLabels, { detailZoom: 68 });
   plate = new SlabProfilePlate(document.getElementById("plate-canvas"));
-
-  const cycleFill = document.getElementById("cycle-fill");
 
   const scene = new FaultScene({
     stage: document.getElementById("stage"),
@@ -56,27 +57,34 @@ async function boot() {
       showEvent(index);
       syncMegathrustHighlight();
     },
-    onPhase: (_, info) => {
+    onPhase: (phase, info) => {
+      state.mode = phase;
+      states.show(phase);
       const [name, description] = info.label.split(" — ");
       document.getElementById("phase-name").textContent = name;
       document.getElementById("phase").textContent = description;
     },
-    onFrame: ({ zoom, cycle }) => {
+    onFrame: ({ zoom }) => {
       const blocked = frame.blocked();
       const mantle = state.labels ? 1 - smoothstep(0.12, 0.42, scene.morph) : 0;
       const mechanics = state.labels ? smoothstep(0.62, 0.94, scene.morph) : 0;
       mantleLabels.update(scene, { presence: mantle, zoom, blocked });
       mechanicsLabels.update(scene, { presence: mechanics, zoom, blocked });
-      cycleFill.style.transform = `scaleX(${cycle ?? 0})`;
+      states.tick();
     },
   });
   activeScene = scene;
+  states = new States({
+    choose: (name) => scene.setMode(name),
+    isBusy: () => state.held !== null || state.paused || frame.aboutOpen || frame.quiet,
+  });
   frame = new Frame({
     name: SLUG,
     still: () => scene.still(),
     setHoverable: (on) => scene.setHoverable(on),
     onQuiet: (on) => {
       scene.setHoverable(!on);
+      scene.setDrifting(on);
       scene.setInset(frame.inset);
     },
   });
@@ -159,32 +167,14 @@ function wireControls(scene) {
   const resetButton = document.getElementById("reset");
   const recallButton = document.getElementById("recall");
   const megathrustList = document.getElementById("about-megathrusts");
-  const modeInputs = [...document.querySelectorAll('input[name="mode"]')];
   const depthInput = document.getElementById("depth");
   const depthAll = document.getElementById("depth-all");
   const labelsInput = document.getElementById("labels");
-  const indicator = document.querySelector(".segmented-indicator");
 
   const updatePause = () => {
     scene.setPaused(state.paused);
     pauseButton.setAttribute("aria-label", state.paused ? "Resume" : "Pause");
     pauseButton.setAttribute("aria-pressed", String(state.paused));
-  };
-
-  const moveIndicator = () => {
-    const checked = modeInputs.find((input) => input.checked)?.parentElement;
-    if (!checked) return;
-    indicator.style.width = `${checked.offsetWidth}px`;
-    indicator.style.transform = `translateX(${checked.offsetLeft}px)`;
-  };
-
-  const setMode = (mode) => {
-    state.mode = mode;
-    modeInputs.forEach((input) => {
-      input.checked = input.value === mode;
-    });
-    scene.setMode(mode);
-    moveIndicator();
   };
 
   const setLabels = (value) => {
@@ -218,16 +208,14 @@ function wireControls(scene) {
       const index = Number(button.dataset.eventIndex);
       const depth = Number(button.dataset.eventDepth);
       if (Number.isFinite(depth) && state.depthMin > depth) setDepth(0);
-      if (scene.phase === "mechanics") setMode("mantle");
+      if (scene.phase === "mechanics") scene.setMode("mantle");
       scene.show(index, 0);
       if (window.innerWidth <= 860) frame.setAbout(false);
     },
-    mode: (event) => setMode(event.target.value),
     depth: () => setDepth(Number(depthInput.value)),
     depthAll: () => setDepth(0),
     labels: () => setLabels(labelsInput.checked),
     resize: () => {
-      moveIndicator();
       plate?.draw();
       scene.setInset(frame.inset);
     },
@@ -236,7 +224,6 @@ function wireControls(scene) {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.target.closest?.("input[type=range], input[type=radio]") && event.key.startsWith("Arrow")) return;
       if (frame.key(event)) return;
-      const modes = { 1: "auto", 2: "mantle", 3: "mechanics", 4: "tremor" };
       const actions = {
         " ": handlers.pause,
         r: handlers.reset,
@@ -253,8 +240,8 @@ function wireControls(scene) {
         b: () => paper.toggle(),
       };
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-      if (key in modes) {
-        setMode(modes[key]);
+      if (states.names[key - 1]) {
+        scene.setMode(states.names[key - 1]);
       } else if (key in actions) {
         if (key === " " && event.target.closest?.("button, input")) return;
         event.preventDefault();
@@ -267,17 +254,14 @@ function wireControls(scene) {
   resetButton.addEventListener("click", handlers.reset);
   recallButton.addEventListener("click", handlers.recall);
   megathrustList.addEventListener("click", handlers.megathrustClick);
-  modeInputs.forEach((input) => input.addEventListener("change", handlers.mode));
   depthInput.addEventListener("input", handlers.depth);
   depthAll.addEventListener("click", handlers.depthAll);
   labelsInput.addEventListener("change", handlers.labels);
   window.addEventListener("resize", handlers.resize);
-  document.fonts?.ready.then(moveIndicator);
   reducedMotionQuery.addEventListener("change", handlers.motion);
   window.addEventListener("keydown", handlers.key);
 
   updatePause();
-  setMode(state.mode);
   setDepth(state.depthMin);
   setLabels(state.labels);
 
@@ -287,7 +271,6 @@ function wireControls(scene) {
     resetButton.removeEventListener("click", handlers.reset);
     recallButton.removeEventListener("click", handlers.recall);
     megathrustList.removeEventListener("click", handlers.megathrustClick);
-    modeInputs.forEach((input) => input.removeEventListener("change", handlers.mode));
     depthInput.removeEventListener("input", handlers.depth);
     depthAll.removeEventListener("click", handlers.depthAll);
     labelsInput.removeEventListener("change", handlers.labels);
@@ -354,6 +337,7 @@ if (import.meta.hot) {
     activeScene?.dispose();
     activeScene = null;
     frame?.dispose();
+    states?.dispose();
     mantleLabels?.dispose();
     mechanicsLabels?.dispose();
   });

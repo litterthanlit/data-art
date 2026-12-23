@@ -134,8 +134,6 @@
       <p class="hint" id="hint">Hover a light to recall a work · click to hold · drag to orbit</p>
 
       <section class="dock" aria-label="Controls">
-        <span class="cycle" aria-hidden="true"><span id="cycle-fill" class="cycle-fill"></span></span>
-
         <div class="dock-group">
           <button id="pause" class="icon-button" type="button" aria-label="Pause" aria-pressed="false" aria-keyshortcuts="Space">
             <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="2.5" height="10" rx="0.75" /><rect x="9.5" y="3" width="2.5" height="10" rx="0.75" /></svg>
@@ -157,10 +155,9 @@
         <fieldset class="segmented">
           <legend>Memory state</legend>
           <span class="segmented-indicator" aria-hidden="true"></span>
-          <label><input type="radio" name="mode" value="auto" checked aria-keyshortcuts="1" /><span>Auto</span></label>
-          <label><input type="radio" name="mode" value="archive" aria-keyshortcuts="2" /><span>Archive</span></label>
-          <label><input type="radio" name="mode" value="latent" aria-keyshortcuts="3" /><span>Latent</span></label>
-          <label><input type="radio" name="mode" value="dream" aria-keyshortcuts="4" /><span>Dream</span></label>
+          <label data-invite="See them in order of date"><input type="radio" name="mode" value="archive" checked aria-keyshortcuts="1" /><span>Archive</span></label>
+          <label data-invite="See them gathered by likeness"><input type="radio" name="mode" value="latent" aria-keyshortcuts="2" /><span>Latent</span></label>
+          <label data-invite="Watch them loosen into paint"><input type="radio" name="mode" value="dream" aria-keyshortcuts="3" /><span>Dream</span></label>
         </fieldset>
 
         <span class="divider" aria-hidden="true"></span>
@@ -181,7 +178,7 @@
       </section>
 
       <p id="keys" class="sr-only">
-        Keyboard: Space pauses, R resets the view, 1 to 4 choose Auto, Archive, Latent or Dream,
+        Keyboard: Space pauses, R resets the view, 1 to 3 choose Archive, Latent or Dream,
         N recalls a work at random, L toggles region labels, I toggles the About panel, H hides the controls for a
         quiet view, P saves a still, arrow keys orbit, plus and minus zoom, Escape releases a held artwork.
       </p>

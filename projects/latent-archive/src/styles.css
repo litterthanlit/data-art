@@ -566,24 +566,6 @@ input {
   transform: translateX(-50%);
 }
 
-.cycle {
-  position: absolute;
-  top: -1px;
-  right: 14px;
-  left: 14px;
-  height: 1px;
-  overflow: hidden;
-}
-
-.cycle-fill {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, var(--accent));
-  transform: scaleX(0);
-  transform-origin: left;
-  opacity: 0.7;
-}
-
 .dock-group {
   display: flex;
   gap: 4px;

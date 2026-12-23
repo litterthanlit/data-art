@@ -3,6 +3,7 @@ import "@fontsource-variable/geist-mono";
 import { Frame } from "../../../shared/Frame.js";
 import { Labels } from "../../../shared/Labels.js";
 import { Paper } from "../../../shared/Paper.js";
+import { States } from "../../../shared/States.js";
 import { HOURS, decodeRecord } from "../../../shared/weatherRecord.js";
 import "./styles.css";
 import { WeatherAudio } from "./audio/WeatherAudio.js";
@@ -19,7 +20,7 @@ const PHONE = matchMedia("(max-width: 700px)").matches;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const $ = (id) => document.getElementById(id);
 
-const state = { paused: false, mode: "auto", held: null, labels: true, sound: false, lens: "temperature", paper: false };
+const state = { paused: false, mode: "galaxy", held: null, labels: true, sound: false, lens: "temperature", paper: false };
 
 async function boot() {
   const record = await loadRecord();
@@ -55,31 +56,38 @@ async function boot() {
       showDay(day);
       for (const button of $("about-moments").children) button.classList.toggle("is-active", Number(button.dataset.day) === day);
     },
-    onPhase: (_, { label }) => {
+    onPhase: (name, { label }) => {
+      state.mode = name;
+      states.show(name);
       [$("phase-name").textContent, $("phase").textContent] = label.split(" — ");
     },
     onFrame,
   });
   const seasons = new Labels($("islands"), seasonPlaces(record), { detailZoom: 60, unit: " hours" });
   const years = new Labels($("islands"), yearPlaces(record), { detailZoom: 60, unit: " hours" });
+  const states = new States({
+    choose: (name) => scene.setMode(name),
+    isBusy: () => state.held !== null || state.paused || frame.aboutOpen || frame.quiet,
+  });
   const frame = new Frame({
     name: SLUG,
     still: () => scene.still(),
     setHoverable: (on) => scene.setHoverable(on),
     onQuiet: (on) => {
       scene.setHoverable(!on);
+      scene.setDrifting(on);
       scene.setInset(frame.inset);
     },
   });
 
-  function onFrame({ zoom, cycle }) {
+  function onFrame({ zoom }) {
     const { hour, morph, storm } = scene;
     const blocked = [...frame.blocked()];
     const calm = state.labels ? 1 - storm : 0;
     placeReader(hour, blocked, state.held === null ? calm : 0);
     seasons.update(scene, { presence: calm * (1 - smoothstep(0.05, 0.35, morph)), zoom, blocked });
     years.update(scene, { presence: calm * smoothstep(0.65, 0.95, morph), zoom, blocked });
-    $("cycle-fill").style.transform = `scaleX(${cycle ?? 0})`;
+    states.tick();
     if (state.held !== null) plate.setHour(scene.heldHour);
     if (state.sound) audio.update(weatherAt(record, hour), storm);
   }
@@ -141,21 +149,9 @@ function fillFacts(record, days) {
 }
 
 function wireControls({ scene, frame, audio, plate }) {
-  const modes = [...document.querySelectorAll('input[name="mode"]')];
-  const indicator = document.querySelector(".segmented-indicator");
-
   const layOut = () => {
-    const checked = modes.find((input) => input.checked).parentElement;
-    indicator.style.width = `${checked.offsetWidth}px`;
-    indicator.style.transform = `translateX(${checked.offsetLeft}px)`;
     scene.setInset(frame.inset);
     plate.draw();
-  };
-  const setMode = (mode) => {
-    state.mode = mode;
-    for (const input of modes) input.checked = input.value === mode;
-    scene.setMode(mode);
-    layOut();
   };
   const setPaused = (paused) => {
     state.paused = paused;
@@ -202,7 +198,6 @@ function wireControls({ scene, frame, audio, plate }) {
   $("pause").addEventListener("click", () => setPaused(!state.paused));
   $("reset").addEventListener("click", () => scene.orbit.reset());
   $("recall").addEventListener("click", () => scene.recall());
-  for (const input of modes) input.addEventListener("change", () => setMode(input.value));
   $("lens").addEventListener("change", () => setLens($("lens").value));
   // A click on the resting thumb chooses its year too, though the value does not change.
   for (const type of ["input", "click"]) $("year").addEventListener(type, () => setYear(Number($("year").value)));
@@ -213,7 +208,7 @@ function wireControls({ scene, frame, audio, plate }) {
     const button = event.target.closest(".moment");
     if (!button) return;
     setYear(null);
-    if (state.mode === "storm" || scene.phase === "storm") setMode("galaxy");
+    if (state.mode === "storm") scene.setMode("galaxy");
     scene.show(Number(button.dataset.day));
     if (window.innerWidth <= 860) frame.setAbout(false);
   });
@@ -223,10 +218,9 @@ function wireControls({ scene, frame, audio, plate }) {
 
   const keys = {
     " ": () => setPaused(!state.paused),
-    1: () => setMode("auto"),
-    2: () => setMode("galaxy"),
-    3: () => setMode("climb"),
-    4: () => setMode("storm"),
+    1: () => scene.setMode("galaxy"),
+    2: () => scene.setMode("climb"),
+    3: () => scene.setMode("storm"),
     r: () => scene.orbit.reset(),
     n: () => scene.recall(),
     c: nextLens,
@@ -255,7 +249,7 @@ function wireControls({ scene, frame, audio, plate }) {
   });
 
   setPaused(false);
-  setMode("auto");
+  layOut();
   setYear(null);
 }
 

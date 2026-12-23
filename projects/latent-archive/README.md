@@ -56,8 +56,8 @@ The latent cloud is named at build time. A voxel flood fill finds the separated 
 
 - Hover a light to recall a work. Click to hold it, and close the card or press `Escape` to let it go.
 - Drag to orbit, scroll or pinch to zoom.
-- Keys: Space to pause, R to reset, 1–4 for Auto, Archive, Latent and Dream, L to toggle the island labels, I for About, N to recall one at random, H for a quiet full-screen view, P to save a 3840 px still, arrow keys to orbit, `+` and `-` to zoom.
-- With `prefers-reduced-motion`, the auto-cycle stops on Latent, time slows, and the dream flow is capped.
+- Keys: Space to pause, R to reset, 1–3 for Archive, Latent and Dream, L to toggle the island labels, I for About, N to recall one at random, H for a quiet full-screen view that drifts through the states by itself, P to save a 3840 px still, arrow keys to orbit, `+` and `-` to zoom.
+- With `prefers-reduced-motion`, the quiet view stays in one state, time slows, and the dream flow is capped.
 
 The UI uses Geist and Geist Mono (bundled through Fontsource, so no font CDN), on a Vercel-style dark token scale defined in `src/styles.css`.
 

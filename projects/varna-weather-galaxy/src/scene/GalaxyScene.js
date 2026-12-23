@@ -10,7 +10,7 @@ const STATES = {
   storm: { morph: 0, storm: 1, label: "Storm — every hour carried off by its own wind" },
 };
 
-const AUTO_SEQUENCE = [
+const SEQUENCE = [
   ["galaxy", 24],
   ["climb", 20],
   ["galaxy", 14],
@@ -42,8 +42,7 @@ export class GalaxyScene extends Sculpture {
       scratch: new THREE.Vector3(),
       field: new GalaxyField(),
       states: STATES,
-      sequence: AUTO_SEQUENCE,
-      rest: "galaxy",
+      sequence: SEQUENCE,
       easing: { morph: { rate: 0.55 }, storm: { rate: 0.6, calm: 0.3 } },
       orbit: { tilt: 0.72, tiltLimit: 1.5, spin: 0.03, near: 12 },
       fit: { fov: 45, portraitFov: 60, home: 88, radius: 36, far: 165 },
@@ -105,7 +104,7 @@ export class GalaxyScene extends Sculpture {
 
   // Facing a day head on would turn the galaxy edge on, so only the turn follows it.
   show(day) {
-    const { x, z } = this.field.anchorOf(day, STATES[this.target].morph, this.scratch);
+    const { x, z } = this.field.anchorOf(day, STATES[this.mode].morph, this.scratch);
     this.orbit.turnTo(this.orbit.homeTilt, Math.atan2(-x, z));
     this.select(day);
   }
