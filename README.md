@@ -12,6 +12,7 @@ All pieces build into one site, served under one domain: see [site/README.md](si
 - [Varna Weather Galaxy](projects/varna-weather-galaxy)
 - [Trade Organism](projects/trade-organism)
 - [Solar Wind Breath](projects/solar-wind-breath)
+- [Fat Cap](projects/fat-cap)
 - [Latent Archive](projects/latent-archive)
 - [Resonant Archive](projects/resonant-archive)
 - [Fault Memory](projects/fault-memory)
