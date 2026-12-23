@@ -16,7 +16,6 @@
     "three": "^0.164.1"
   },
   "devDependencies": {
-    "umap-js": "^1.4.0",
     "vite": "^8.0.10"
   }
 }

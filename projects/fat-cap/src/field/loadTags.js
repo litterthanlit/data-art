@@ -14,8 +14,7 @@ export function parseTags(buffer, meta) {
   if (view.getUint32(0) !== 0x46434150) throw new Error("the file holds no tags");
   const count = view.getUint32(4, true);
   if (count !== meta.count) throw new Error("the points and the words disagree");
-  const cloud = new Float32Array(buffer, 12, count * 3);
-  let at = 12 + count * 12;
+  let at = 12;
   const lines = meta.points.map((length) => {
     const line = new Float32Array(length * 5);
     for (let i = 0; i < length; i += 1, at += 8) {
@@ -24,7 +23,18 @@ export function parseTags(buffer, meta) {
     }
     return line;
   });
-  return { count, cloud, lines, meta };
+  const ends = lines.map((line) => line.reduce((most, value, i) => (i % 5 === 2 ? Math.max(most, value) : most), 0.001));
+  return { count, lines, ends, ranks: ranksOf(meta.pace), meta };
+}
+
+// Each value's place among the others, 0 to 1.
+export function ranksOf(values) {
+  const out = new Float32Array(values.length);
+  values
+    .map((value, i) => [value, i])
+    .sort((a, b) => a[0] - b[0])
+    .forEach(([, i], place) => (out[i] = values.length > 1 ? place / (values.length - 1) : 0));
+  return out;
 }
 
 export function describe(tags, i) {

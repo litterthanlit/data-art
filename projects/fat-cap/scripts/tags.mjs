@@ -104,42 +104,15 @@ export function resample(tag, budget) {
   return out;
 }
 
-// How a hand moves, whatever word it writes: the directions it favours, how round it turns, how often it lifts.
-export function handOf(tag) {
-  const points = resample(tag, 160);
-  const directions = new Array(8).fill(0);
-  let turning = 0;
-  let corners = 0;
-  let steps = 0;
-  let before = null;
-  const speeds = [];
-  for (let i = 1; i < points.length; i += 1) {
-    if (points[i][4]) {
-      before = null;
-      continue;
-    }
-    const angle = Math.atan2(points[i][1] - points[i - 1][1], points[i][0] - points[i - 1][0]);
-    directions[Math.floor((((angle / Math.PI) * 4 + 8.5) % 8))] += 1;
-    if (before !== null) {
-      const turn = Math.abs(Math.atan2(Math.sin(angle - before), Math.cos(angle - before)));
-      if (turn < 0.6) turning += turn;
-      if (turn > 0.9) corners += 1;
-    }
-    speeds.push(points[i][3]);
-    before = angle;
-    steps += 1;
-  }
-  const mean = speeds.reduce((a, b) => a + b, 0) / speeds.length;
-  return {
-    directions: directions.map((n) => n / steps),
-    round: turning / steps,
-    sharp: corners / steps,
-    lifts: Math.log(tag.strokes.length),
-    wide: Math.log(tag.width),
-    crowded: Math.log(lengthOf(tag.strokes) / tag.width),
-    uneven: Math.sqrt(speeds.reduce((a, b) => a + (b - mean) ** 2, 0) / speeds.length),
-    pace: Math.log(lengthOf(tag.strokes) / (tag.seconds || 8)),
-  };
+// Takes the jitter of a touch screen out of each stroke and leaves its ends where they were.
+export function evenOut(points, rounds = 5) {
+  for (let round = 0; round < rounds; round += 1)
+    points = points.map((point, i) => {
+      const [before, after] = [points[i - 1], points[i + 1]];
+      if (!before || !after || point[4] || after[4]) return point;
+      return [(before[0] + point[0] * 2 + after[0]) / 4, (before[1] + point[1] * 2 + after[1]) / 4, ...point.slice(2)];
+    });
+  return points;
 }
 
 function extent(items, of) {

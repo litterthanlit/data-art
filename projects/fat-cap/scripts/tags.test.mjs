@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { describe, parseTags } from "../src/field/loadTags.js";
-import { ball, ranks, whirl } from "../src/field/layouts.js";
-import { inkOf } from "../src/field/palette.js";
-import { FATTEST, handOf, lengthOf, resample } from "./tags.mjs";
+import { describe, parseTags, ranksOf } from "../src/field/loadTags.js";
+import { barsOf, FLOATS } from "../src/field/bars.js";
+import { SCHEMES, schemeOf } from "../src/field/palette.js";
+import { evenOut, FATTEST, lengthOf, resample } from "./tags.mjs";
 
 const load = (name) => readFileSync(new URL(`../public/data/${name}`, import.meta.url));
 const file = load("fat-cap.bin");
@@ -48,37 +48,39 @@ test("a tag without a name says so and links to its recording", () => {
   assert.equal(describe(tags, i).link, `https://000000book.com/data/${meta.id[i]}`);
 });
 
-test("the whirl rises and widens, and the ball is round", () => {
-  const spiral = whirl(300);
-  const round = ball(300);
-  const wide = (i) => Math.hypot(spiral[i * 3], spiral[i * 3 + 2]);
-  assert.ok(spiral[299 * 3 + 1] > spiral[1] + 40);
-  assert.ok(wide(297) > wide(0) * 3);
-  for (let i = 0; i < 300; i += 3) assert.ok(Math.abs(Math.hypot(...round.subarray(i * 3, i * 3 + 3)) - Math.hypot(...round.subarray(0, 3))) < 0.01);
+test("ranks run from 0 to 1 and the slowest and fastest get the first and last colours", () => {
+  assert.deepEqual([...ranksOf([30, 10, 20])], [1, 0, 0.5]);
+  assert.equal(schemeOf(0), SCHEMES[0]);
+  assert.equal(schemeOf(1), SCHEMES.at(-1));
 });
 
-test("ranks run from 0 to 1 and every rank has an ink", () => {
-  assert.deepEqual([...ranks([30, 10, 20])], [1, 0, 0.5]);
-  assert.deepEqual([inkOf(0), inkOf(1)], [0, 7]);
-});
-
-const circle = [Array.from({ length: 40 }, (_, i) => [0.5 + Math.cos(i / 6) / 2, 0.5 + Math.sin(i / 6) / 2, i / 40])];
-const zigzag = [Array.from({ length: 9 }, (_, i) => [i / 8, i % 2, i / 8])];
-const tagOf = (strokes) => ({ strokes, width: 1, radius: 0.1, seconds: 1 });
-
-test("a circle is a rounder hand than a zigzag, which is sharper", () => {
-  const [loop, saw] = [handOf(tagOf(circle)), handOf(tagOf(zigzag))];
-  assert.ok(loop.round > saw.round);
-  assert.ok(saw.sharp > loop.sharp);
-});
+const wave = [Array.from({ length: 60 }, (_, i) => [i / 30, 0.5 + Math.sin(i / 8) / 2, i / 60])];
+const tagOf = (strokes) => ({ strokes, width: 2, radius: 0.1, seconds: 1 });
 
 test("resampling keeps the length of the line", () => {
-  const line = resample(tagOf(circle), 80).map(([x, y]) => [x, y]);
-  assert.ok(Math.abs(lengthOf([line]) / lengthOf(circle) - 1) < 0.08);
+  const line = resample(tagOf(wave), 80);
+  assert.ok(Math.abs(lengthOf([line]) / lengthOf(wave) - 1) < 0.05);
 });
 
-test("each region has its own name and members, largest first", () => {
-  const titles = meta.groups.map((group) => group.title);
-  assert.equal(new Set(titles).size, titles.length);
-  assert.deepEqual(meta.groups.map((g) => g.count), meta.groups.map((g) => g.count).sort((a, b) => b - a));
+test("evening out calms a shaking line and leaves its ends and its strokes alone", () => {
+  const shaky = Array.from({ length: 30 }, (_, i) => [i / 30, i % 2 ? 0.02 : 0, i, 1, i === 0 || i === 15 ? 1 : 0]);
+  const calm = evenOut(shaky);
+  assert.ok(lengthOf([calm.slice(0, 15)]) < lengthOf([shaky.slice(0, 15)]));
+  for (const i of [0, 14, 15, 29]) assert.deepEqual(calm[i], shaky[i]);
+});
+
+test("no bar joins two strokes, and the hand's time runs from 0 to 1", () => {
+  const line = new Float32Array([0, 0, 0, 1, 1, 0.1, 0, 1, 1, 0, 0.9, 0, 2, 1, 1, 1, 0, 4, 1, 0]);
+  const bars = barsOf(line, 0.1, 4);
+  let last = 0;
+  for (let i = 0; i < bars.length; i += FLOATS) {
+    if (bars[i + 10] === 0) assert.ok(Math.abs(bars[i + 4] - bars[i]) < 0.2, "a bar crosses the gap");
+    last = Math.max(last, bars[i + 6]);
+  }
+  assert.equal(last, 1);
+});
+
+test("a slow hand leaves a wider line", () => {
+  const line = (speed) => Float32Array.from({ length: 50 }, (_, i) => [Math.floor(i / 5) / 10, 0, Math.floor(i / 5), speed, i < 5 ? 1 : 0][i % 5]);
+  assert.ok(barsOf(line(0.4), 0.1, 9)[3] > barsOf(line(2), 0.1, 9)[3]);
 });

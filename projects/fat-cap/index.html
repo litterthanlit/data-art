@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Fat Cap, an interactive 3D sculpture made only of graffiti. Hundreds of real tags, recorded as hand movement from 2009 to 2026, are sprayed again as fat strokes you can turn and enter."
+      content="Fat Cap, an interactive 3D sculpture of one graffiti at a time. Real tags, recorded as hand movement from 2009 to 2026, stand as solid letters you can turn, pull apart by time and watch being written."
     />
     <meta name="theme-color" content="#030307" />
     <link
@@ -27,17 +27,16 @@
         <span id="loader-pct" class="loader-pct">0%</span>
       </div>
 
-      <div id="islands" class="islands" aria-hidden="true"></div>
-
       <header class="title">
         <nav class="crumbs" aria-label="Gallery">
           <a href="../">data-art</a><span aria-hidden="true">/</span><span aria-current="page">fat-cap</span><!-- next -->
         </nav>
         <h1>Fat Cap</h1>
         <dl class="stats">
-          <div><dt>Tags</dt><dd id="stat-tags">—</dd></div>
-          <div><dt>Strokes</dt><dd id="stat-strokes">—</dd></div>
-          <div><dt>Span</dt><dd id="stat-span">—</dd></div>
+          <div><dt>Writer</dt><dd id="tag-by">—</dd></div>
+          <div><dt>Archived</dt><dd id="tag-year">—</dd></div>
+          <div><dt>Took</dt><dd id="tag-seconds">—</dd></div>
+          <div><dt>Strokes</dt><dd id="tag-strokes">—</dd></div>
         </dl>
         <div class="header-pills">
           <p class="phase-pill" aria-live="polite">
@@ -78,7 +77,7 @@
         </div>
 
         <p class="about-copy">
-          The graffiti is the data. Every tag here was written by somebody and recorded as movement. The piece follows the same hand again, in fat paint.
+          One graffiti at a time, as large as the screen allows. Somebody wrote this tag and the movement of their hand was recorded. The sculpture is that movement, in solid paint.
         </p>
 
         <section class="about-section">
@@ -86,23 +85,23 @@
           <dl class="about-key">
             <div>
               <dt>Colour</dt>
-              <dd>How fast the hand moved. <span id="about-slow">Silver</span> and blue are the slowest, then red, pink and orange, and yellow and bone are the fastest.</dd>
+              <dd>Within a tag, the paint runs from its first colour where the hand lingered to its last where it flew. Each set of colours stands for a pace, from silver for the slowest writers to pink and yellow for the fastest.</dd>
             </div>
             <div>
-              <dt>Size</dt>
-              <dd>How long the tag took. Slower tags stand larger.</dd>
+              <dt>Depth</dt>
+              <dd>Time. The later the hand came by, the further out the paint lies.</dd>
             </div>
             <div>
               <dt>Paint</dt>
-              <dd>The line widens where the hand slowed. Drips and flecks are added, with the drips where it lingered.</dd>
+              <dd>The line widens where the hand slowed. The outline, the backing, the drips and the flecks are added.</dd>
             </div>
             <div>
               <dt>Views</dt>
-              <dd><strong>Years</strong> winds the tags up in a whirl, from 2009 at its foot to 2026 at its crown. <strong>Hands</strong> gathers tags whose hands move alike, through 3D UMAP, whatever they say. <strong>Live</strong> lets every hand write its tag again at once, each in the seconds it took.</dd>
+              <dd><strong>Piece</strong> shows the tag in solid letters. <strong>Time</strong> pulls it apart along the seconds it took, first strokes at the back. <strong>Live</strong> writes it at its recorded speed, then goes on to the next.</dd>
             </div>
             <div>
               <dt>Sound</dt>
-              <dd>Turn on Sound, then hold a tag to hear the can follow the hand.</dd>
+              <dd>In Live, the can follows the speed of the hand.</dd>
             </div>
           </dl>
         </section>
@@ -111,7 +110,7 @@
           <h3>Data &amp; archive</h3>
           <dl class="facts">
             <div><dt>Source</dt><dd id="about-catalog">—</dd></div>
-            <div><dt>Regions</dt><dd id="about-structure">—</dd></div>
+            <div><dt>This tag</dt><dd><a id="tag-link" class="card-link" target="_blank" rel="noopener noreferrer"></a></dd></div>
           </dl>
           <div class="about-actions">
             <a id="about-source" class="button-secondary" target="_blank" rel="noopener noreferrer">
@@ -122,31 +121,7 @@
         </section>
       </aside>
 
-      <aside id="inspector" class="inspector" aria-live="off" aria-label="Tag details" hidden>
-        <figure class="tag">
-          <canvas id="portrait" role="img" aria-label="The tag, written again by its own hand"></canvas>
-        </figure>
-        <div class="caption">
-          <div class="caption-head">
-            <h2 id="tag-name"></h2>
-            <button id="card-close" class="icon-button card-close" type="button" aria-label="Close details">
-              <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-                <path d="M4.2 4.2 11.8 11.8M11.8 4.2 4.2 11.8" />
-              </svg>
-            </button>
-          </div>
-          <p id="tag-facts" class="particulars"></p>
-          <div class="card-foot">
-            <span class="card-hint">Click to keep open</span>
-            <a id="tag-link" class="card-link" target="_blank" rel="noopener noreferrer">
-              Open the recording <span aria-hidden="true">↗</span>
-            </a>
-            <span id="tag-code" class="card-code"></span>
-          </div>
-        </div>
-      </aside>
-
-      <p class="hint" id="hint">Point at a tag to see it written · click to hold · drag to turn</p>
+      <p class="hint">Drag to turn · scroll to come closer</p>
 
       <section class="dock" aria-label="Controls">
         <div class="dock-group">
@@ -157,8 +132,8 @@
           <button id="reset" class="icon-button" type="button" aria-label="Reset view" aria-keyshortcuts="R">
             <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.75 8a5.25 5.25 0 1 0 1.6-3.77" /><path d="M2.5 2.75v2.5H5" /></svg>
           </button>
-          <button id="recall" class="icon-button" type="button" aria-label="Pick a tag" title="Pick a tag" aria-keyshortcuts="N">
-            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h2c1 0 2 .5 2.5 1.4l2 4.2c.5.9 1.5 1.4 2.5 1.4h2M2.5 11.5h2c.9 0 1.7-.4 2.3-1M9.2 5.5c.6-.6 1.4-1 2.3-1h2M12 2.75l1.75 1.75L12 6.25M12 9.75l1.75 1.75L12 13.25" /></svg>
+          <button id="recall" class="icon-button" type="button" aria-label="Next tag" title="Next tag" aria-keyshortcuts="N">
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h9.5M8.75 4.25 12.5 8l-3.75 3.75" /></svg>
           </button>
           <button id="quiet" class="icon-button" type="button" aria-label="Quiet view" title="Quiet view" aria-keyshortcuts="H">
             <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.75H2.75V6M10 2.75h3.25V6M13.25 10v3.25H10M6 13.25H2.75V10" /></svg>
@@ -170,18 +145,12 @@
         <fieldset class="segmented">
           <legend>View</legend>
           <span class="segmented-indicator" aria-hidden="true"></span>
-          <label data-invite="See seventeen years in order"><input type="radio" name="mode" value="years" checked aria-keyshortcuts="1" /><span>Years</span></label>
-          <label data-invite="See whose hands move alike"><input type="radio" name="mode" value="hands" aria-keyshortcuts="2" /><span>Hands</span></label>
-          <label data-invite="Watch every hand write"><input type="radio" name="mode" value="live" aria-keyshortcuts="3" /><span>Live</span></label>
+          <label data-invite="See it in solid letters"><input type="radio" name="mode" value="piece" checked aria-keyshortcuts="1" /><span>Piece</span></label>
+          <label data-invite="Pull it apart by its seconds"><input type="radio" name="mode" value="time" aria-keyshortcuts="2" /><span>Time</span></label>
+          <label data-invite="Watch the hand write it"><input type="radio" name="mode" value="live" aria-keyshortcuts="3" /><span>Live</span></label>
         </fieldset>
 
         <span class="divider" aria-hidden="true"></span>
-
-        <label class="switch">
-          <input id="labels" type="checkbox" role="switch" checked aria-keyshortcuts="L" />
-          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
-          <span>Labels</span>
-        </label>
 
         <label class="switch">
           <input id="paper" type="checkbox" role="switch" aria-keyshortcuts="B" />
@@ -198,16 +167,15 @@
         <span class="divider" aria-hidden="true"></span>
 
         <div class="era">
-          <label for="year" id="year-label" class="era-label">All years</label>
-          <input id="year" type="range" min="2009" max="2026" value="2018" />
-          <button id="year-all" type="button" class="chip">All</button>
+          <label for="tag" id="tag-label" class="era-label">Tag</label>
+          <input id="tag" type="range" min="0" max="1" value="0" />
         </div>
       </section>
 
       <p id="keys" class="sr-only">
-        Keyboard: Space pauses, R resets the view, 1 to 3 choose Years, Hands or Live, N picks a tag at random,
-        L toggles labels, B turns the paper on, S toggles sound, I toggles the About panel, H hides the controls for a
-        quiet view, P saves a still, arrow keys turn, plus and minus zoom, Escape lets go of a held tag.
+        Keyboard: Space pauses, R resets the view, 1 to 3 choose Piece, Time or Live, N shows the next tag,
+        B turns the paper on, S toggles sound, I toggles the About panel, H hides the controls for a quiet view,
+        P saves a still, arrow keys turn, plus and minus zoom.
       </p>
     </main>
 
