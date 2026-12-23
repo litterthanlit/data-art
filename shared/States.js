@@ -22,9 +22,6 @@ export class States {
     this.invite.type = "button";
     this.invite.className = "invite";
     this.invite.hidden = true;
-    this.inviteName = document.createElement("strong");
-    this.inviteText = document.createElement("span");
-    this.invite.append(this.inviteName, " ", this.inviteText);
     this.group.after(this.invite);
 
     this.listening = new AbortController();
@@ -71,8 +68,8 @@ export class States {
     if (hidden === this.invite.hidden) return;
     if (!hidden) {
       const { parentElement: label } = this.input(next);
-      this.inviteName.textContent = label.textContent.trim();
-      this.inviteText.textContent = label.dataset.invite;
+      this.invite.textContent = label.dataset.invite;
+      this.invite.setAttribute("aria-label", `${label.dataset.invite}: ${label.textContent.trim()}`);
     }
     this.invite.hidden = hidden;
     if (!hidden) this.place();
@@ -87,10 +84,9 @@ export class States {
     const dock = this.dock.getBoundingClientRect();
     const tab = this.input(this.marked).parentElement.getBoundingClientRect();
     const width = this.invite.offsetWidth;
-    const middle = tab.left + tab.width / 2;
-    const left = Math.max(EDGE, Math.min(window.innerWidth - EDGE - width, middle - width / 2));
+    const centred = tab.left + (tab.width - width) / 2;
+    const left = Math.max(EDGE, Math.min(window.innerWidth - EDGE - width, centred));
     this.invite.style.left = `${left - dock.left}px`;
-    this.invite.style.setProperty("--tip", `${middle - left}px`);
   }
 
   accept(event) {
