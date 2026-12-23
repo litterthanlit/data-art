@@ -30,6 +30,7 @@ http://127.0.0.1:5173/
   - Its **Elaine Chew 3D Spiral Array** harmonic curve relative to the piece's tonic (estimated via Krumhansl–Schmuckler key finding)
   - Its **harmonic pigment** derived strictly from real pitch-class function and sensory roughness
   - A real **4-voice MIDI chord reduction** for the tune it draws and for optional Web Audio auditioning
+- Keys are estimates from the notes. A piece that often leaves its key keeps its name, as in "A minor, chromatic". The published data gives plain "Chromatic" to the few whose key could not be recovered from it
 - Most scores carry no date. Folk songs get a stand-in year (1865 for Europe, 1885 for China), and many others a year worked out from when the composer lived. These years place a work in the Canon. The card says "Undated" or "c." and never states them as fact
 - The 7,500 works are not a uniform draw: without balancing, European folk songs represent roughly two-thirds of the raw corpus. Each musical tradition receives a quota growing as its size to the power `0.55`, and within a tradition harmonically expressive works are weighted higher using a seeded Efraimidis–Spirakis draw. `npm test` checks the parser and sampler.
 

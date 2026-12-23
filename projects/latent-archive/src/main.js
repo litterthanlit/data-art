@@ -5,7 +5,7 @@ import { Labels } from "../../../shared/Labels.js";
 import "./styles.css";
 import { describeWork, loadArchive, MissingArchiveError } from "./archive/loadArchive.js";
 import { ArchiveScene } from "./scene/ArchiveScene.js";
-import { formatEra, formatYear, imageUrl, workUrl } from "./ui/readouts.js";
+import { formatDate, formatEra, formatYear, imageUrl, workUrl } from "./ui/readouts.js";
 
 const SLUG = "latent-archive";
 const ERA_SPAN = 0.04; // each era window shows ±4% of the collection, by rank
@@ -21,8 +21,9 @@ let cleanupControls = () => {};
 let bootRun = 0;
 let bootController = null;
 let imageTimer = null;
-let imageToken = 0;
+let plateWork = null; // the work whose picture is shown or on its way
 let imageFailures = 0;
+const LINGER = 120; // ms on a work before its picture is asked for, so a sweep asks for none
 const IMAGE_GIVE_UP = 3; // stop asking the image host after repeated refusals
 
 async function boot() {
@@ -242,11 +243,12 @@ function eraWindow(position) {
 function showWork(index) {
   const inspector = document.getElementById("inspector");
   const hint = document.getElementById("hint");
-  window.clearTimeout(imageTimer);
 
   if (index === null || index === undefined || !archive) {
     inspector.hidden = true;
     inspector.classList.remove("is-held");
+    window.clearTimeout(imageTimer);
+    plateWork = null;
     hint.hidden = false;
     return;
   }
@@ -259,20 +261,21 @@ function showWork(index) {
 
   document.getElementById("work-title").textContent = work.title;
   document.getElementById("work-artist").textContent = work.artist;
-  setFact("work-date", work.date);
-  setFact("work-place", work.place);
-  setFact("work-dept", work.department);
+  document.getElementById("work-facts").textContent = [formatDate(work.date), work.place, work.department].filter(Boolean).join(" · ");
   document.getElementById("work-link").href = workUrl(work);
   paintMosaic(index);
 
-  // The 16 pigments show instantly; the real image arrives only if the gaze lingers.
-  // AIC's image host sits behind a Cloudflare challenge that <img> cannot pass, so a
-  // failure is expected: the plate then shows the machine's 16-colour memory instead.
+  showPlate(index, work);
+}
+
+// The 16 pigments glow at once. A light picture sharpens out of them if the gaze lingers, and the full one
+// takes its place where the screen can show the difference.
+function showPlate(index, work) {
+  if (index === plateWork) return; // hovered, now held: the picture is already there or on its way
+  plateWork = index;
+  window.clearTimeout(imageTimer);
   const image = document.getElementById("plate-image");
-  const token = ++imageToken;
   image.hidden = true;
-  image.onload = null;
-  image.onerror = null;
 
   if (imageFailures >= IMAGE_GIVE_UP) {
     setPlate("unavailable");
@@ -280,33 +283,41 @@ function showWork(index) {
   }
 
   setPlate("loading");
-  imageTimer = window.setTimeout(() => {
-    const done = (ok) => {
-      if (token !== imageToken) return; // a newer hover owns the plate
-      imageFailures = ok ? 0 : imageFailures + 1;
-      image.hidden = !ok;
-      setPlate(ok ? "loaded" : "unavailable");
-    };
-    image.onload = () => done(image.naturalWidth > 0);
-    image.onerror = () => done(false);
-    image.alt = `${work.title}, ${work.artist}`;
-    const src = imageUrl(work);
-    if (image.src === src && image.complete) {
-      done(image.naturalWidth > 0); // same image again: no new load event fires
-    } else {
-      image.src = src;
+  const show = async (src) => {
+    const next = new Image();
+    next.src = src;
+    await next.decode();
+    if (plateWork !== index) return false; // a newer hover owns the plate
+    image.src = src;
+    return true;
+  };
+  imageTimer = window.setTimeout(async () => {
+    try {
+      if (!(await show(imageUrl(work, { light: true })))) return;
+      imageFailures = 0;
+      image.alt = `${work.title}, ${work.artist}`;
+      image.hidden = false;
+      setPlate("loaded");
+    } catch {
+      if (plateWork !== index) return;
+      imageFailures += 1;
+      setPlate("unavailable");
+      return;
     }
-  }, state.held === index ? 0 : 220);
+    if (isSoft(image)) await show(imageUrl(work)).catch(() => {}); // the light one stays
+  }, state.held === index ? 0 : LINGER);
 }
 
-function setFact(id, value) {
-  const node = document.getElementById(id);
-  node.textContent = value || "";
-  node.parentElement.hidden = !value;
+// Whether the picture has fewer pixels than the screen draws it with.
+function isSoft({ naturalWidth, naturalHeight, clientWidth, clientHeight }) {
+  const scale = Math.min(clientWidth / naturalWidth, clientHeight / naturalHeight);
+  return scale * window.devicePixelRatio > 1;
 }
 
 function setPlate(status) {
   document.getElementById("plate").dataset.state = status;
+  document.getElementById("plate-note").textContent =
+    status === "loading" ? "Fetching the picture" : "The picture did not arrive. These are its colours.";
 }
 
 function paintMosaic(index) {

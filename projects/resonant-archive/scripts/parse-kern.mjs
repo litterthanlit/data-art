@@ -11,6 +11,7 @@ const MAJOR_PROFILE = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.6
 const MINOR_PROFILE = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
 
 const PITCH_NAMES = ["C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
+const MINOR_NAMES = { 1: "C♯", 8: "G♯" }; // the usual spelling, where it differs from the major key's
 const LETTER_SEMITONES = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 
 // Line-of-fifths coordinate k for each relative semitone 0..11 (tonic = 0).
@@ -417,10 +418,7 @@ function analyzeSlices({ slices, totalDuration, melodicIntervals, maxVoices, met
     modeLabel = "modal";
   }
 
-  const keyLabel =
-    modeLabel === "chromatic"
-      ? "Chromatic / Atonal"
-      : `${PITCH_NAMES[tonic]} ${modeLabel}`;
+  const keyLabel = nameKey(keyInfo, modeLabel, meta.explicitKey);
 
   const meanPitch = pitchSum / totalNoteWeight;
   const registerSpan = Math.max(1, pitchMax - pitchMin);
@@ -580,6 +578,17 @@ function analyzeSlices({ slices, totalDuration, melodicIntervals, maxVoices, met
     colors,
     voicings,
   };
+}
+
+// "A minor", "C pentatonic", or "A minor, chromatic" for a piece that often leaves its key.
+export function nameKey({ tonic, isMinor }, mode, explicitKey = "") {
+  const [, letter, sign] = explicitKey.match(/^([A-Ga-g])([#\-]?)$/) ?? [];
+  const shift = { "#": 1, "-": -1 }[sign] ?? 0;
+  const written = letter && (LETTER_SEMITONES[letter.toLowerCase()] + shift + 12) % 12 === tonic;
+  const name = written
+    ? letter.toUpperCase() + ({ "#": "♯", "-": "♭" }[sign] ?? "")
+    : (isMinor && MINOR_NAMES[tonic]) || PITCH_NAMES[tonic];
+  return mode === "chromatic" ? `${name} ${isMinor ? "minor" : "major"}, chromatic` : `${name} ${mode}`;
 }
 
 export function estimateKey(pcWeights, explicitKey = "") {
