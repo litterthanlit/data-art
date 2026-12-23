@@ -63,7 +63,7 @@ Outputs:
 
 - Hover a thread to recall a score and inspect its 16-bar harmonic reduction. Click to hold it, and close the card or press `Escape` to let it go.
 - Drag to orbit, scroll or pinch to zoom.
-- Keys: `Space` to pause, `R` to reset, `1`–`4` for Auto, Canon, Harmonic and Overtone, `L` for labels, `S` for sound, `I` for About, `N` to recall one at random, `H` for a quiet full-screen view, `P` to save a 3840 px still, arrow keys to orbit, `+` / `-` to zoom.
-- With `prefers-reduced-motion`, auto-cycling settles on Harmonic, time slows, and overtone motion is capped.
+- Keys: `Space` to pause, `R` to reset, `1`–`3` for Canon, Harmonic and Overtone, `L` for labels, `S` for sound, `I` for About, `N` to recall one at random, `H` for a quiet full-screen view that drifts through the states by itself, `P` to save a 3840 px still, arrow keys to orbit, `+` / `-` to zoom.
+- With `prefers-reduced-motion`, the quiet view stays in one state, time slows, and overtone motion is capped.
 
 This is a data sculpture, not a score browser.

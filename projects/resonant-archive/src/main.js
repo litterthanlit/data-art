@@ -2,6 +2,7 @@ import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import { Frame } from "../../../shared/Frame.js";
 import { Labels } from "../../../shared/Labels.js";
+import { States } from "../../../shared/States.js";
 import "./styles.css";
 import { describeWork, loadArchive, MissingArchiveError, workVoicings } from "./archive/loadArchive.js";
 import { ResonantAudio } from "./audio/ResonantAudio.js";
@@ -13,7 +14,7 @@ const SLUG = "resonant-archive";
 const ERA_SPAN = 0.04; // each era window isolates ±4% of the archive by rank
 const phoneQuery = window.matchMedia("(max-width: 560px)");
 const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-const state = { paused: false, mode: "auto", era: null, held: null, labels: true, sound: false };
+const state = { paused: false, mode: "canon", era: null, held: null, labels: true, sound: false };
 
 let activeScene = null;
 let labels = null;
@@ -22,6 +23,7 @@ let audio = null;
 let archive = null;
 let sortedYears = null;
 let frame = null;
+let states = null;
 let cleanupControls = () => {};
 let bootRun = 0;
 let bootController = null;
@@ -40,6 +42,7 @@ async function boot() {
   cleanupControls();
   activeScene?.dispose();
   frame?.dispose();
+  states?.dispose();
   labels?.dispose();
   audio?.dispose();
 
@@ -48,8 +51,6 @@ async function boot() {
     document.getElementById("note-low"),
     document.getElementById("note-high"),
   ]);
-
-  const cycleFill = document.getElementById("cycle-fill");
 
   const scene = new ResonantScene({
     stage: document.getElementById("stage"),
@@ -60,15 +61,17 @@ async function boot() {
       state.held = index;
       showWork(index, true);
     },
-    onPhase: (_, info) => {
+    onPhase: (phase, info) => {
+      state.mode = phase;
+      states.show(phase);
       const [name, description] = info.label.split(" — ");
       document.getElementById("phase-name").textContent = name;
       document.getElementById("phase").textContent = description;
     },
-    onFrame: ({ zoom, cycle }) => {
+    onFrame: ({ zoom }) => {
       const settled = smoothstep(0.65, 0.96, scene.morph) * Math.max(0, 1 - scene.overtone * 2);
       labels.update(scene, { presence: state.labels ? settled * (1 - scene.focus) : 0, zoom, blocked: frame.blocked() });
-      cycleFill.style.transform = `scaleX(${cycle ?? 0})`;
+      states.tick();
     },
   });
   activeScene = scene;
@@ -81,12 +84,17 @@ async function boot() {
   });
   audio.setEnabled(state.sound);
 
+  states = new States({
+    choose: (name) => scene.setMode(name),
+    isBusy: () => state.held !== null || state.paused || frame.aboutOpen || frame.quiet,
+  });
   frame = new Frame({
     name: SLUG,
     still: () => scene.still(),
     setHoverable: (on) => scene.setHoverable(on),
     onQuiet: (on) => {
       scene.setHoverable(!on);
+      scene.setDrifting(on);
       scene.setInset(frame.inset);
     },
   });
@@ -123,33 +131,15 @@ function wireControls(scene) {
   const pauseButton = document.getElementById("pause");
   const resetButton = document.getElementById("reset");
   const recallButton = document.getElementById("recall");
-  const modeInputs = [...document.querySelectorAll('input[name="mode"]')];
   const eraInput = document.getElementById("era");
   const eraAll = document.getElementById("era-all");
   const labelsInput = document.getElementById("labels");
   const soundInput = document.getElementById("sound");
-  const indicator = document.querySelector(".segmented-indicator");
 
   const updatePause = () => {
     scene.setPaused(state.paused);
     pauseButton.setAttribute("aria-label", state.paused ? "Resume" : "Pause");
     pauseButton.setAttribute("aria-pressed", String(state.paused));
-  };
-
-  const moveIndicator = () => {
-    const checked = modeInputs.find((input) => input.checked)?.parentElement;
-    if (!checked) return;
-    indicator.style.width = `${checked.offsetWidth}px`;
-    indicator.style.transform = `translateX(${checked.offsetLeft}px)`;
-  };
-
-  const setMode = (mode) => {
-    state.mode = mode;
-    modeInputs.forEach((input) => {
-      input.checked = input.value === mode;
-    });
-    scene.setMode(mode);
-    moveIndicator();
   };
 
   const setLabels = (value) => {
@@ -177,13 +167,11 @@ function wireControls(scene) {
     },
     reset: () => scene.orbit.reset(),
     recall: () => scene.recall(),
-    mode: (event) => setMode(event.target.value),
     era: () => setEra(eraWindow(Number(eraInput.value) / 100)),
     eraAll: () => setEra(null),
     labels: () => setLabels(labelsInput.checked),
     sound: () => setSound(soundInput.checked),
     resize: () => {
-      moveIndicator();
       portrait?.redraw();
       makeRoom();
     },
@@ -192,7 +180,6 @@ function wireControls(scene) {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.target.closest?.("input[type=range], input[type=radio]") && event.key.startsWith("Arrow")) return;
       if (frame.key(event)) return;
-      const modes = { 1: "auto", 2: "canon", 3: "harmonic", 4: "overtone" };
       const actions = {
         " ": handlers.pause,
         r: handlers.reset,
@@ -209,8 +196,8 @@ function wireControls(scene) {
         s: () => setSound(!state.sound),
       };
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-      if (key in modes) {
-        setMode(modes[key]);
+      if (states.names[key - 1]) {
+        scene.setMode(states.names[key - 1]);
       } else if (key in actions) {
         if (key === " " && event.target.closest?.("button, input")) return;
         event.preventDefault();
@@ -222,19 +209,16 @@ function wireControls(scene) {
   pauseButton.addEventListener("click", handlers.pause);
   resetButton.addEventListener("click", handlers.reset);
   recallButton.addEventListener("click", handlers.recall);
-  modeInputs.forEach((input) => input.addEventListener("change", handlers.mode));
   eraInput.addEventListener("input", handlers.era);
   eraInput.addEventListener("click", handlers.era); // choosing where the thumb already rests is a choice too
   eraAll.addEventListener("click", handlers.eraAll);
   labelsInput.addEventListener("change", handlers.labels);
   soundInput.addEventListener("change", handlers.sound);
   window.addEventListener("resize", handlers.resize);
-  document.fonts?.ready.then(moveIndicator);
   reducedMotionQuery.addEventListener("change", handlers.motion);
   window.addEventListener("keydown", handlers.key);
 
   updatePause();
-  setMode(state.mode);
   setEra(state.era);
   setLabels(state.labels);
   setSound(state.sound);
@@ -243,7 +227,6 @@ function wireControls(scene) {
     pauseButton.removeEventListener("click", handlers.pause);
     resetButton.removeEventListener("click", handlers.reset);
     recallButton.removeEventListener("click", handlers.recall);
-    modeInputs.forEach((input) => input.removeEventListener("change", handlers.mode));
     eraInput.removeEventListener("input", handlers.era);
     eraInput.removeEventListener("click", handlers.era);
     eraAll.removeEventListener("click", handlers.eraAll);
@@ -330,6 +313,7 @@ if (import.meta.hot) {
     activeScene?.dispose();
     activeScene = null;
     frame?.dispose();
+    states?.dispose();
     labels?.dispose();
   });
 }

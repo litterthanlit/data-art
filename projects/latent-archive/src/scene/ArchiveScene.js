@@ -10,7 +10,7 @@ const STATES = {
 };
 
 // Installation loop: seconds held in each memory before drifting onward.
-const AUTO_SEQUENCE = [
+const SEQUENCE = [
   ["archive", 18],
   ["latent", 20],
   ["dream", 16],
@@ -40,8 +40,7 @@ export class ArchiveScene extends Sculpture {
       scratch: new THREE.Vector3(),
       field: new DreamField(),
       states: STATES,
-      sequence: AUTO_SEQUENCE,
-      rest: "latent",
+      sequence: SEQUENCE,
       easing: { morph: { rate: 0.42 }, dream: { rate: 0.59, calm: 0.35 } },
       orbit: { tilt: 0.18, tiltLimit: 1.1, spin: 0.035, near: 18 },
       // The radius is the latent cloud's 95th percentile, set by the data build.

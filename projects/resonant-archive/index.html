@@ -146,8 +146,6 @@
       <p class="hint" id="hint">Hover a thread to recall a score · click to hold · drag to orbit</p>
 
       <section class="dock" aria-label="Controls">
-        <span class="cycle" aria-hidden="true"><span id="cycle-fill" class="cycle-fill"></span></span>
-
         <div class="dock-group">
           <button id="pause" class="icon-button" type="button" aria-label="Pause" aria-pressed="false" aria-keyshortcuts="Space">
             <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="2.5" height="10" rx="0.75" /><rect x="9.5" y="3" width="2.5" height="10" rx="0.75" /></svg>
@@ -169,10 +167,9 @@
         <fieldset class="segmented">
           <legend>Memory state</legend>
           <span class="segmented-indicator" aria-hidden="true"></span>
-          <label><input type="radio" name="mode" value="auto" checked aria-keyshortcuts="1" /><span>Auto</span></label>
-          <label><input type="radio" name="mode" value="canon" aria-keyshortcuts="2" /><span>Canon</span></label>
-          <label><input type="radio" name="mode" value="harmonic" aria-keyshortcuts="3" /><span>Harmonic</span></label>
-          <label><input type="radio" name="mode" value="overtone" aria-keyshortcuts="4" /><span>Overtone</span></label>
+          <label data-invite="See nine centuries in order"><input type="radio" name="mode" value="canon" checked aria-keyshortcuts="1" /><span>Canon</span></label>
+          <label data-invite="See them gathered by sound"><input type="radio" name="mode" value="harmonic" aria-keyshortcuts="2" /><span>Harmonic</span></label>
+          <label data-invite="Watch the threads vibrate"><input type="radio" name="mode" value="overtone" aria-keyshortcuts="3" /><span>Overtone</span></label>
         </fieldset>
 
         <span class="divider" aria-hidden="true"></span>
@@ -199,7 +196,7 @@
       </section>
 
       <p id="keys" class="sr-only">
-        Keyboard: Space pauses, R resets the view, 1 to 4 choose Auto, Canon, Harmonic or Overtone,
+        Keyboard: Space pauses, R resets the view, 1 to 3 choose Canon, Harmonic or Overtone,
         N recalls a score at random, L toggles region labels, S toggles sound, I toggles the About panel, H hides
         the controls for a quiet view, P saves a still, arrow keys orbit, plus and minus zoom, Escape releases a
         held score.

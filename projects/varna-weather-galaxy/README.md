@@ -24,7 +24,7 @@ Eleven years of hourly weather over Varna, on the Black Sea, wound into one unbr
 - **Sound** plays wind, rain and a low drone that follow the hour being read.
 - **Paper** draws the same thread in ink on white paper, and a saved still keeps the paper. The choice stays for the next visit.
 - The About panel lists the hottest, coldest, windiest, wettest and deepest-pressure days, and takes you to them.
-- Keys: `Space` pause, `R` reset, `1` to `4` views, `N` random day, `C` colour, `L` labels, `S` sound, `B` paper, `I` About, `H` quiet view, `P` save a still, arrows orbit, `+` and `-` zoom, `Esc` release.
+- Keys: `Space` pause, `R` reset, `1` to `3` views, `N` random day, `C` colour, `L` labels, `S` sound, `B` paper, `I` About, `H` quiet view, which drifts through the views by itself, `P` save a still, arrows orbit, `+` and `-` zoom, `Esc` release.
 
 ## Run it
 

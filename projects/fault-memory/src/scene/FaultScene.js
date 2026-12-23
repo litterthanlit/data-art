@@ -11,7 +11,7 @@ const STATES = {
   tremor: { morph: 0, tremor: 1, label: "Tremor — elastic S-waves sweeping across plunging slabs" },
 };
 
-const AUTO_SEQUENCE = [
+const SEQUENCE = [
   ["mantle", 18],
   ["mechanics", 18],
   ["tremor", 16],
@@ -44,8 +44,7 @@ export class FaultScene extends Sculpture {
       scratch: new THREE.Vector3(),
       field: new FaultField(waves),
       states: STATES,
-      sequence: AUTO_SEQUENCE,
-      rest: "mantle",
+      sequence: SEQUENCE,
       easing: { morph: { rate: 0.72 }, tremor: { rate: 1, calm: 0.25 } },
       orbit: { tilt: 0.14, tiltLimit: 1.2, spin: 0.038, near: 18 },
       fit: { fov: 45, portraitFov: 60, home: 94, radius: 36, far: 165 },

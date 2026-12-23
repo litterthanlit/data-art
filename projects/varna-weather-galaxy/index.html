@@ -169,8 +169,6 @@
       <p class="hint" id="hint">Hover a coil to recall a day · click to hold · drag to orbit</p>
 
       <section class="dock" aria-label="Controls">
-        <span class="cycle" aria-hidden="true"><span id="cycle-fill" class="cycle-fill"></span></span>
-
         <div class="dock-group">
           <button id="pause" class="icon-button" type="button" aria-label="Pause" aria-pressed="false" aria-keyshortcuts="Space">
             <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="2.5" height="10" rx="0.75" /><rect x="9.5" y="3" width="2.5" height="10" rx="0.75" /></svg>
@@ -192,10 +190,9 @@
         <fieldset class="segmented">
           <legend>Sculpture state</legend>
           <span class="segmented-indicator" aria-hidden="true"></span>
-          <label><input type="radio" name="mode" value="auto" checked aria-keyshortcuts="1" /><span>Auto</span></label>
-          <label><input type="radio" name="mode" value="galaxy" aria-keyshortcuts="2" /><span>Galaxy</span></label>
-          <label><input type="radio" name="mode" value="climb" aria-keyshortcuts="3" /><span>Climb</span></label>
-          <label><input type="radio" name="mode" value="storm" aria-keyshortcuts="4" /><span>Storm</span></label>
+          <label data-invite="See each year as one turn"><input type="radio" name="mode" value="galaxy" checked aria-keyshortcuts="1" /><span>Galaxy</span></label>
+          <label data-invite="Watch eleven years rise"><input type="radio" name="mode" value="climb" aria-keyshortcuts="2" /><span>Climb</span></label>
+          <label data-invite="Watch the wind carry every hour off"><input type="radio" name="mode" value="storm" aria-keyshortcuts="3" /><span>Storm</span></label>
         </fieldset>
 
         <span class="divider" aria-hidden="true"></span>
@@ -228,7 +225,7 @@
       </section>
 
       <p id="keys" class="sr-only">
-        Keyboard: Space pauses, R resets the view, 1 to 4 choose Auto, Galaxy, Climb or Storm, N recalls a day at
+        Keyboard: Space pauses, R resets the view, 1 to 3 choose Galaxy, Climb or Storm, N recalls a day at
         random, C changes what the colour shows, L toggles labels, S toggles sound, I toggles the About panel, H
         hides the controls for a quiet view, P saves a still, arrow keys orbit, plus and minus zoom, Escape closes
         the panel or releases a held day.

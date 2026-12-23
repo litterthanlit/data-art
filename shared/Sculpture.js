@@ -16,7 +16,7 @@ const LIFT_EASE = 5;
 // The piece supplies
 //   states    { name: { label, ...targets } }, where each target is a number that eases toward it
 //   easing    { target: { rate, calm } }, rate per second and the most it reaches with reduced motion
-//   sequence  [[state, seconds], ...] for Auto, and `rest`, the state Auto keeps with reduced motion
+//   sequence  [[state, seconds], ...] for drifting unattended. It opens in the first
 //   field     { count, anchorOf(i, morph, out), setHover(i | null), uniforms }
 // and may override update(delta), draw(), sized(ratio), lean, reachable() and visible(i).
 export class Sculpture {
@@ -31,7 +31,8 @@ export class Sculpture {
     this.paused = false;
     this.frozen = false; // paused before the state change finished
     this.calm = false; // reduced motion
-    this.mode = "auto";
+    this.mode = this.sequence[0][0];
+    this.drifting = false; // moves through the sequence by itself
     this.step = 0;
     this.stepTime = 0;
     this.phase = null;
@@ -95,7 +96,7 @@ export class Sculpture {
       this.direct(delta);
     }
     if (!this.frozen) {
-      const target = this.states[this.target];
+      const target = this.states[this.mode];
       for (const [key, { rate, calm = 1 }] of Object.entries(this.easing)) {
         this[key] += (target[key] * (this.calm ? calm : 1) - this[key]) * (1 - Math.exp(-delta * rate));
       }
@@ -112,7 +113,7 @@ export class Sculpture {
     if (this.looked > LOOK_AGAIN) this.look();
     this.easeFocus(delta);
     this.update(delta);
-    this.onFrame({ zoom: this.camera.position.z, cycle: this.cycle });
+    this.onFrame({ zoom: this.camera.position.z });
     this.draw();
   }
 
@@ -140,38 +141,32 @@ export class Sculpture {
   /* ----------------------------------------------------------- states */
 
   direct(delta) {
-    if (this.mode !== "auto" || this.calm) return;
+    if (!this.drifting || this.calm) return;
     this.stepTime += delta;
     if (this.stepTime < this.sequence[this.step][1]) return;
     this.stepTime = 0;
     this.step = (this.step + 1) % this.sequence.length;
+    this.mode = this.sequence[this.step][0];
     this.enterPhase();
   }
 
-  // How far through the current hold Auto is, 0 to 1, or null when it is not running.
-  get cycle() {
-    if (this.mode !== "auto" || this.calm) return null;
-    return Math.min(1, this.stepTime / this.sequence[this.step][1]);
-  }
-
-  // The state the sculpture is in or moving to.
-  get target() {
-    if (this.mode !== "auto") return this.mode;
-    return this.calm ? this.rest : this.sequence[this.step][0];
-  }
-
   enterPhase() {
-    if (this.phase === this.target) return;
-    this.phase = this.target;
+    if (this.phase === this.mode) return;
+    this.phase = this.mode;
     this.onPhase(this.phase, this.states[this.phase]);
   }
 
   setMode(mode) {
-    this.mode = mode in this.states ? mode : "auto";
-    this.step = 0;
-    this.stepTime = 0;
+    this.mode = mode;
     this.frozen = false;
     this.enterPhase();
+  }
+
+  // Drifts through the sequence from the state it is in, for a room with nobody at the controls.
+  setDrifting(value) {
+    this.drifting = value;
+    this.step = Math.max(0, this.sequence.findIndex(([name]) => name === this.mode));
+    this.stepTime = 0;
   }
 
   setPaused(value) {
@@ -218,7 +213,7 @@ export class Sculpture {
   }
 
   // Turns one item to face the viewer and holds it.
-  show(index, morph = this.states[this.target].morph) {
+  show(index, morph = this.states[this.mode].morph) {
     this.orbit.face(this.field.anchorOf(index, morph, this.scratch));
     this.select(index);
   }

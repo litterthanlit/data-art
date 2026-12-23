@@ -12,7 +12,7 @@ const STATES = {
 const STEEPEST = 1.4; // radians the sculpture tips toward the viewer
 
 // Installation loop: seconds held in each memory before drifting onward.
-const AUTO_SEQUENCE = [
+const SEQUENCE = [
   ["canon", 18],
   ["harmonic", 20],
   ["overtone", 16],
@@ -40,8 +40,7 @@ export class ResonantScene extends Sculpture {
       scratch: new THREE.Vector3(),
       field: new ResonantField(),
       states: STATES,
-      sequence: AUTO_SEQUENCE,
-      rest: "harmonic",
+      sequence: SEQUENCE,
       easing: { morph: { rate: 0.68 }, overtone: { rate: 0.92, calm: 0.35 } },
       orbit: { tilt: 0.16, tiltLimit: STEEPEST, spin: 0.032, near: 16 },
       fit: { fov: 46, portraitFov: 62, home: 106, radius: 38, far: 165 },
@@ -136,7 +135,7 @@ export class ResonantScene extends Sculpture {
   }
 
   // A held score draws its tune where it lies, so even one at the very top is brought to the middle.
-  show(index, morph = this.states[this.target].morph) {
+  show(index, morph = this.states[this.mode].morph) {
     super.show(index, morph);
     this.orbit.face(this.field.anchorOf(index, morph, this.scratch), STEEPEST);
   }
