@@ -30,3 +30,5 @@ npm test        # checks the gallery helpers
 ## Deployment
 
 One Vercel project serves the whole site. Its Root Directory is the repository root, and `vercel.json` holds the build command and output directory. Adding a piece needs no change in Vercel.
+
+The public address is https://data-art.dev. The old one, data-art-three.vercel.app, forwards to the same path there through the redirect in `vercel.json`. Preview deployments are not redirected.
