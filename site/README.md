@@ -15,6 +15,7 @@ npm test        # checks the gallery helpers
 
 - `scripts/build-site.mjs` finds every folder under `projects/` that has a `build` script, builds it with its base path set to `/<folder name>/`, and copies its output to `dist/<folder name>/`.
 - `site/index.html` is the home page template. The build fills in the list of pieces and the count.
+- `site/logo.js` draws and animates the logo in the header and the intro. Its data and bars forms use real temperatures from `projects/varna-weather-galaxy`, and `npm test` checks them against that record.
 - A piece that has `<!-- next -->` in its `index.html` gets a link to the next piece there, in the order of the home page.
 - Every page gets the tags that give a shared link its title and picture. The address comes from `VERCEL_PROJECT_PRODUCTION_URL`, which Vercel sets, or from `SITE_URL`.
 - `site/pieces.json` sets the order and the wording on the home page. A piece that is not listed there still appears, after the listed ones, with the title and description from its own `index.html`.

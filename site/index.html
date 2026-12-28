@@ -16,7 +16,7 @@
     <meta property="og:type" content="website" />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0a0a'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23fafafa'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0a0a'/%3E%3Cpath transform='rotate(-24 16 16)' fill='%23fafafa' d='M3 16a13 8.6 0 1 1 26 0a13 8.6 0 1 1-26 0ZM8.7 15.2a7.3 4.6 0 1 0 14.6 0a7.3 4.6 0 1 0-14.6 0Z'/%3E%3C/svg%3E"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -214,9 +214,23 @@
       }
 
       .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
         font-weight: 500;
         color: var(--ink);
         letter-spacing: -0.01em;
+      }
+
+      .brand-ring {
+        width: 30px;
+        height: 30px;
+        margin-block: -4px;
+        flex: none;
+      }
+
+      :is(.brand-ring, .intro-ring) path {
+        fill: currentColor;
       }
 
       .nav {
@@ -296,6 +310,38 @@
       .intro-role {
         display: block;
         color: var(--muted);
+      }
+
+      /* The logo, large, in the margin beside the text. Narrow screens have it in the header only. */
+      .intro-ring {
+        display: none;
+      }
+
+      @media (min-width: 1024px) {
+        .intro .shell {
+          position: relative;
+          z-index: 1; /* the ring reaches down beside About, and has to stay above it for the pointer */
+        }
+
+        .intro-ring {
+          position: absolute;
+          top: -28px;
+          right: var(--px);
+          display: block;
+          width: 232px;
+          padding: 0;
+          border: 0;
+          border-radius: 50%;
+          background: transparent;
+          color: var(--ink);
+          cursor: pointer;
+        }
+
+        .intro-ring svg {
+          display: block;
+          width: 100%;
+          overflow: visible;
+        }
       }
 
       /* ------------------------------------------------------------ home rows */
@@ -521,7 +567,12 @@
 
     <header class="site-header">
       <div class="shell">
-        <a href="/" class="brand">data-art</a>
+        <a href="/" class="brand">
+          <svg class="brand-ring" viewBox="0 0 64 64" aria-hidden="true">
+            <path transform="rotate(-24 32 32)" d="M2 32A30 18 0 1 1 62 32A30 18 0 1 1 2 32ZM14 30.2A18 10.8 0 1 0 50 30.2A18 10.8 0 1 0 14 30.2Z" />
+          </svg>
+          data-art
+        </a>
         <nav class="nav" aria-label="Site navigation">
           <a href="https://www.litt.design/" target="_blank" rel="noopener noreferrer" class="link">
             litt.design<span class="sr-only"> (opens in a new tab)</span>
@@ -555,6 +606,11 @@
               <span class="intro-role">Interactive sculptures made from real data</span>
             </h1>
           </div>
+          <button class="intro-ring reveal" type="button" aria-label="Play the Data Art logo">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <path transform="rotate(-24 32 32)" d="M2 32A30 18 0 1 1 62 32A30 18 0 1 1 2 32ZM14 30.2A18 10.8 0 1 0 50 30.2A18 10.8 0 1 0 14 30.2Z" />
+            </svg>
+          </button>
         </div>
       </section>
 
@@ -635,5 +691,6 @@
         });
       })();
     </script>
+    <script type="module" src="/logo.js"></script>
   </body>
 </html>

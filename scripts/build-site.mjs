@@ -40,6 +40,7 @@ async function main() {
   const pieces = arrangePieces(built, manifest);
   const template = await readFile(join(SITE, "index.html"), "utf8");
   await writeFile(join(OUT, "index.html"), renderGallery(template, pieces, ORIGIN));
+  await cp(join(SITE, "logo.js"), join(OUT, "logo.js"));
 
   for (const [index, piece] of pieces.entries()) {
     const page = join(OUT, piece.slug, "index.html");
