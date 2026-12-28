@@ -47,7 +47,8 @@ export class Frame {
       this.setAbout(false);
       this.aboutToggle.focus();
     });
-    on(document.getElementById("card-close"), "click", () => this.closeCard());
+    const close = document.getElementById("card-close"); // a piece with nothing to hold has no card
+    if (close) on(close, "click", () => this.closeCard());
     on(window, "pointermove", (event) => this.leaveCard(event));
     on(window, "pointerdown", () => this.leaveCard());
     on(document.getElementById("still"), "click", () => this.saveStill());
