@@ -3,5 +3,13 @@
   "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "trailingSlash": true
+  "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "data-art-three\\.vercel\\.app" }],
+      "destination": "https://data-art.dev/$1",
+      "permanent": true
+    }
+  ]
 }
